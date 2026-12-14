@@ -4,10 +4,13 @@ import { getGame } from "../api";
 import { applyMoveForDisplay } from "../boardLogic";
 import { parseFen } from "../fen";
 import { createConnection } from "../signalr";
-import type { Color, GameDto, MoveDto } from "../types";
+import type { Cell, Color, GameDto, MoveDto } from "../types";
 import Board from "../components/Board";
 import GamePanel from "../components/GamePanel";
 import PromotionDialog from "../components/PromotionDialog";
+import type { ReturnablePiece } from "../components/PieceTray";
+
+const PLACEMENT_FLAGS = 32;
 
 interface GamePageProps {
   gameId: string;
@@ -28,6 +31,9 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
   const [flipped, setFlipped] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [traySelected, setTraySelected] = useState<string | null>(null);
+  const traySelectedRef = useRef<string | null>(null);
   const connectionRef = useRef<HubConnection | null>(null);
   const busyRef = useRef(false);
 
@@ -40,6 +46,16 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
         if (cancelled) return;
         busyRef.current = false;
         setPending(null);
+        const held = traySelectedRef.current;
+        if (held && (dto.tray === null || !dto.tray.includes(held))) {
+          traySelectedRef.current = null;
+          setTraySelected(null);
+        }
+        if (dto.status !== "setup") {
+          traySelectedRef.current = null;
+          setTraySelected(null);
+          setSelected(null);
+        }
         setGame(dto);
       },
       onOpponentJoined: (dto: GameDto) => {
@@ -167,6 +183,46 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
     setPromotion(null);
   };
 
+  const selectTray = useCallback((symbol: string | null) => {
+    traySelectedRef.current = symbol;
+    setTraySelected(symbol);
+    setSelected(null);
+  }, []);
+
+  const placeTrayPiece = useCallback(
+    (square: number) => {
+      const connection = connectionRef.current;
+      const symbol = traySelectedRef.current;
+      if (!game || !symbol || busyRef.current) return;
+      busyRef.current = true;
+      setPending({ from: -1, to: square, promotion: symbol, flags: PLACEMENT_FLAGS });
+      connection
+        ?.invoke("PlacePiece", square, symbol)
+        .catch(() => {
+          busyRef.current = false;
+          setPending(null);
+          setNotice("Piece could not be placed.");
+        });
+    },
+    [game]
+  );
+
+  const returnToTray = useCallback(() => {
+    const connection = connectionRef.current;
+    const square = selected;
+    if (!game || square === null || busyRef.current) return;
+    busyRef.current = true;
+    setPending({ from: square, to: -1, promotion: null, flags: PLACEMENT_FLAGS });
+    setSelected(null);
+    connection
+      ?.invoke("RemovePiece", square)
+      .catch(() => {
+        busyRef.current = false;
+        setPending(null);
+        setNotice("Piece could not be returned.");
+      });
+  }, [game, selected]);
+
   const offerDraw = () => connectionRef.current?.invoke("OfferDraw").catch(() => {});
   const respondDraw = (accept: boolean) =>
     connectionRef.current?.invoke("RespondDraw", accept).catch(() => {});
@@ -203,8 +259,14 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
   }
 
   const parsed = parseFen(game.fen);
+  const setupPhase = game.status === "setup";
   const displayBoard = pending
-    ? applyMoveForDisplay(parsed.board, pending, game.enPassant, game.turn)
+    ? applyMoveForDisplay(
+        parsed.board,
+        pending,
+        game.enPassant,
+        setupPhase ? (game.you ?? game.turn) : game.turn
+      )
     : parsed.board;
 
   const lastMove =
@@ -217,12 +279,31 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
       : "white"
     : yourColor;
 
-  const setupPhase = game.status === "setup";
   const interactive =
     (setupPhase || (game.status === "active" && game.turn === game.you)) &&
     pending === null &&
     promotion === null &&
     !connectionLost;
+
+  const setupOwnColor = setupOwnColorFor(game);
+  const placeTargets =
+    setupOwnColor && traySelected ? emptyOwnSquares(displayBoard, setupOwnColor) : null;
+  const placement = placeTargets
+    ? {
+        targets: placeTargets,
+        onPlace: placeTrayPiece,
+        onCancel: () => selectTray(null),
+      }
+    : null;
+
+  const selectedCell = setupOwnColor && selected !== null ? displayBoard[selected] : null;
+  const returnable: ReturnablePiece | null =
+    selected !== null &&
+    selectedCell &&
+    selectedCell !== "fog" &&
+    selectedCell.color === setupOwnColor
+      ? { square: selected, piece: selectedCell }
+      : null;
 
   return (
     <div className="game">
@@ -252,6 +333,10 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
             checkSquare={game.checkSquare}
             interactive={interactive}
             onMove={handleMove}
+            selected={selected}
+            onSelect={setSelected}
+            placement={placement}
+            setupOwnColor={setupOwnColor}
           />
         </div>
         <GamePanel
@@ -263,6 +348,12 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
           onCopyLink={copyLink}
           onFlip={() => setFlipped((value) => !value)}
           linkCopied={linkCopied}
+          tray={game.tray}
+          traySelected={traySelected}
+          onSelectTray={selectTray}
+          returnable={returnable}
+          onReturnPiece={returnToTray}
+          trayDisabled={!interactive || game.setupDone}
         />
       </div>
 
@@ -280,4 +371,20 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// The viewer's own color while arranging — null for spectators, who have no
+// half of the board to arrange.
+function setupOwnColorFor(game: GameDto): Color | null {
+  return game.status === "setup" && game.you ? (game.you as Color) : null;
+}
+
+function emptyOwnSquares(board: Cell[], color: Color): number[] {
+  const targets: number[] = [];
+  for (let square = 0; square < 64; square++) {
+    const rank = Math.floor(square / 8);
+    const own = color === "white" ? rank < 4 : rank >= 4;
+    if (own && board[square] === null) targets.push(square);
+  }
+  return targets;
 }

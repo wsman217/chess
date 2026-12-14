@@ -11,6 +11,7 @@ public sealed class Placement : IVariant
     public string Description => "Secretly arrange your army, then play begins.";
     
     public bool RequiresSetup => true;
+    public bool RequiresFullPlacement => true;
     public IGameSetup Setup => PlacementSetup.Instance;
     public PieceCatalog Pieces => StandardPieces.Catalog;
     public IPieceMovement Movement { get; } = new StandardMovement();

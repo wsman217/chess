@@ -34,6 +34,7 @@ export interface GameDto {
   checkSquare: number | null;
   setupDone: boolean;
   opponentSetupDone: boolean;
+  tray: string[] | null;
   whiteChecks: number;
   blackChecks: number;
 }

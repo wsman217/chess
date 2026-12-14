@@ -1,4 +1,6 @@
-import type { GameDto, HistoryMoveDto } from "../types";
+import type { Color, GameDto, HistoryMoveDto } from "../types";
+import PieceTray from "./PieceTray";
+import type { ReturnablePiece } from "./PieceTray";
 
 interface GamePanelProps {
   game: GameDto;
@@ -9,6 +11,12 @@ interface GamePanelProps {
   onCopyLink: () => void;
   onFlip: () => void;
   linkCopied: boolean;
+  tray: string[] | null;
+  traySelected: string | null;
+  onSelectTray: (symbol: string | null) => void;
+  returnable: ReturnablePiece | null;
+  onReturnPiece: () => void;
+  trayDisabled: boolean;
 }
 
 interface MoveRow {
@@ -48,6 +56,12 @@ export default function GamePanel({
   onCopyLink,
   onFlip,
   linkCopied,
+  tray,
+  traySelected,
+  onSelectTray,
+  returnable,
+  onReturnPiece,
+  trayDisabled,
 }: GamePanelProps) {
   const yourTurn = game.status === "active" && game.turn === game.you;
   const pendingOffer = game.drawOfferedBy !== null;
@@ -75,7 +89,7 @@ export default function GamePanel({
           <div className="status-line your-turn">
             {game.setupDone
               ? "Waiting for opponent to finish setup…"
-              : "Arrange your pieces, then finish setup."}
+              : "Place your pieces from the tray, then finish setup."}
           </div>
         )}
         {game.status === "setup" && !game.setupDone && (
@@ -113,6 +127,18 @@ export default function GamePanel({
           </div>
         )}
       </div>
+
+      {game.status === "setup" && tray !== null && game.you && (
+        <PieceTray
+          tray={tray}
+          selected={traySelected}
+          onSelect={onSelectTray}
+          returnable={returnable}
+          onReturn={onReturnPiece}
+          disabled={trayDisabled}
+          color={game.you as Color}
+        />
+      )}
 
       {game.status === "active" && pendingOffer && !yourOffer && (
         <div className="draw-offer">

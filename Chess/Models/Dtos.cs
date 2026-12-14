@@ -39,6 +39,9 @@ public sealed class GameDto
     public int? CheckSquare { get; init; }
     public bool SetupDone { get; init; }
     public bool OpponentSetupDone { get; init; }
+
+    /// <summary>Unplaced pieces of the viewer's tray during setup, or null when the setup has no tray.</summary>
+    public List<string>? Tray { get; init; }
     public int WhiteChecks { get; init; }
     public int BlackChecks { get; init; }
 }

@@ -67,6 +67,9 @@ public static class GameSnapshot
                         (viewerSeat is { } self && SeatSetupDone(game, self));
         var opponentDone = !setupActive ||
                            (viewerSeat is { } viewer && SeatSetupDone(game, viewer.Opposite()));
+        var tray = setupPhase && viewerSeat is { } trayHolder
+            ? TraySymbols(state, trayHolder)
+            : null;
 
         // A check marker would otherwise point straight at a king the viewer
         // is not allowed to see.
@@ -95,6 +98,7 @@ public static class GameSnapshot
             CheckSquare = showCheck ? checkSquare : null,
             SetupDone = setupDone,
             OpponentSetupDone = opponentDone,
+            Tray = tray,
             WhiteChecks = checks?.WhiteChecks ?? 0,
             BlackChecks = checks?.BlackChecks ?? 0
         };
@@ -136,9 +140,9 @@ public static class GameSnapshot
     }
 
     // During the setup phase each player sees their own half exactly as they arranged it,
-    // while the opponent's half is faked with the standard starting arrangement so nothing
-    // about the hidden placement leaks; spectators see standard for both halves. Once setup
-    // finishes the real position is served to everyone.
+    // while the opponent's half is faked with the variant's untouched setup position so
+    // nothing about the hidden placement leaks; spectators see the faked position for both
+    // halves. Once setup finishes the real position is served to everyone.
     private static string HiddenSetupFen(Game game, Color? viewer)
     {
         var actual = game.Engine.State;
@@ -150,6 +154,17 @@ public static class GameSnapshot
                     standard.Board.SetPiece(square, actual.Board[square]);
 
         return Fen.Generate(standard);
+    }
+
+    private static List<string>? TraySymbols(GameState state, Color seat)
+    {
+        var tray = PlacementSetupMoves.TrayOf(state, seat);
+        if (tray == null)
+            return null;
+        var symbols = new List<string>(tray.Count);
+        foreach (var def in tray)
+            symbols.Add(def.FenSymbol.ToString());
+        return symbols;
     }
 
     private static bool SeatSetupDone(Game game, Color seat)

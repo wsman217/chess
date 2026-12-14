@@ -11,6 +11,7 @@ public sealed class BlindChess : IVariant
     public string Description => "You can see where your opponents pieces are but not what the pieces are.";
 
     public bool RequiresSetup => true;
+    public bool RequiresFullPlacement => true;
     public IGameSetup Setup => BlindSetup.Instance;
     public PieceCatalog Pieces => StandardPieces.Catalog;
     public IPieceMovement Movement { get; } = new StandardMovement();

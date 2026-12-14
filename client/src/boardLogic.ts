@@ -34,6 +34,11 @@ export function applyMoveForDisplay(
     };
     return next;
   }
+  if (move.to < 0) {
+    // The piece was picked back up into the tray.
+    next[move.from] = null;
+    return next;
+  }
   const piece = next[move.from];
   if (!piece || piece === "fog") {
     return next;

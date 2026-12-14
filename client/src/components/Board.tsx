@@ -3,6 +3,12 @@ import type { Cell, Color, MoveDto } from "../types";
 import HighlightLayer from "./HighlightLayer";
 import PieceSprite from "./PieceSprite";
 
+export interface PlacementInteraction {
+  targets: number[];
+  onPlace: (square: number) => void;
+  onCancel: () => void;
+}
+
 interface BoardProps {
   board: Cell[];
   orientation: Color;
@@ -11,6 +17,10 @@ interface BoardProps {
   checkSquare: number | null;
   interactive: boolean;
   onMove: (from: number, to: number) => void;
+  selected: number | null;
+  onSelect: (square: number | null) => void;
+  placement?: PlacementInteraction | null;
+  setupOwnColor?: Color | null;
 }
 
 interface DragState {
@@ -39,11 +49,14 @@ export default function Board({
   checkSquare,
   interactive,
   onMove,
+  selected,
+  onSelect,
+  placement,
+  setupOwnColor,
 }: BoardProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const startRef = useRef({ x: 0, y: 0 });
   const pressRef = useRef<{ square: number; wasSelected: boolean } | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
 
   const squareAt = (clientX: number, clientY: number): number | null => {
@@ -66,18 +79,29 @@ export default function Board({
     const square = squareAt(event.clientX, event.clientY);
     if (square === null) return;
 
-    if (selected !== null && square !== selected && isLegalTarget(selected, square)) {
-      onMove(selected, square);
-      setSelected(null);
+    if (placement) {
+      if (placement.targets.includes(square)) placement.onPlace(square);
+      else placement.onCancel();
       return;
     }
 
+    if (selected !== null && square !== selected && isLegalTarget(selected, square)) {
+      onMove(selected, square);
+      onSelect(null);
+      return;
+    }
+
+    const piece = board[square];
     const hasLegalMove = legalMoves.some((move) => move.from === square);
-    if (board[square] && hasLegalMove) {
+    // During setup a piece with nowhere to go must still be selectable, or a
+    // full board could never pick a piece back up into the tray.
+    const setupSelectable =
+      setupOwnColor != null && piece !== null && piece !== "fog" && piece.color === setupOwnColor;
+    if (piece && piece !== "fog" && (hasLegalMove || setupSelectable)) {
       const rect = boardRef.current?.getBoundingClientRect();
       startRef.current = { x: event.clientX, y: event.clientY };
       pressRef.current = { square, wasSelected: selected === square };
-      setSelected(square);
+      onSelect(square);
       setDrag({
         from: square,
         x: event.clientX,
@@ -88,7 +112,7 @@ export default function Board({
       boardRef.current?.setPointerCapture(event.pointerId);
     } else {
       pressRef.current = null;
-      setSelected(null);
+      onSelect(null);
     }
   };
 
@@ -109,20 +133,21 @@ export default function Board({
       const square = squareAt(event.clientX, event.clientY);
       if (square !== null && square !== from && isLegalTarget(from, square)) {
         onMove(from, square);
-        setSelected(null);
+        onSelect(null);
       }
     } else if (pressRef.current?.wasSelected && isLegalTarget(from, from)) {
       // A Chess960 king that starts on its castling destination has a legal
       // move from its own square; a second click on the selected piece plays it.
       onMove(from, from);
-      setSelected(null);
+      onSelect(null);
     }
     pressRef.current = null;
     setDrag(null);
   };
 
-  const targets =
-    selected === null
+  const targets = placement
+    ? placement.targets.map((square) => ({ square, capture: false }))
+    : selected === null
       ? []
       : legalMoves
           .filter((move) => move.from === selected)
@@ -163,7 +188,7 @@ export default function Board({
       <div className="square-layer">{cells}</div>
       <HighlightLayer
         orientation={orientation}
-        selected={selected}
+        selected={placement ? null : selected}
         targets={targets}
         lastMove={lastMove}
         checkSquare={checkSquare}

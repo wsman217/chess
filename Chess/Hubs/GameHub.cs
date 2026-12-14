@@ -118,13 +118,18 @@ public sealed class GameHub : Hub<IGameClient>
         }
 
         var def = GameSnapshot.ParsePiece(piece, game.Variant.Pieces);
-        if (def is null || def is IRoyal)
+        if (def is null)
         {
             await Clients.Caller.Error("Invalid placement piece.");
             return;
         }
 
         await ApplyAction(new Move(-1, square, MoveFlags.Placement, def));
+    }
+
+    public async Task RemovePiece(int square)
+    {
+        await ApplyAction(new Move(square, -1, MoveFlags.Placement));
     }
 
     public async Task FinishSetup()
@@ -140,7 +145,7 @@ public sealed class GameHub : Hub<IGameClient>
         GameDto? blackDto = null;
         string? whiteConnection;
         string? blackConnection;
-        var rejected = false;
+        var rejectReason = (string?)null;
 
         lock (game.Sync)
         {
@@ -148,9 +153,12 @@ public sealed class GameHub : Hub<IGameClient>
             whiteConnection = game.WhiteConnection;
             blackConnection = game.BlackConnection;
 
-            if (game.Status != GameStatus.Setup || seat == null)
+            var reason = game.Status != GameStatus.Setup || seat == null
+                ? "Setup cannot be finished now."
+                : NotReadyReason(game, seat.Value);
+            if (reason != null)
             {
-                rejected = true;
+                rejectReason = reason;
             }
             else
             {
@@ -173,9 +181,9 @@ public sealed class GameHub : Hub<IGameClient>
             }
         }
 
-        if (rejected)
+        if (rejectReason != null)
         {
-            await Clients.Caller.Error("Setup cannot be finished now.");
+            await Clients.Caller.Error(rejectReason);
             return;
         }
 
@@ -464,9 +472,31 @@ public sealed class GameHub : Hub<IGameClient>
             await SendGameEnded(game, ended);
     }
 
+    // A tray variant is ready when nothing left in the tray would block play:
+    // the variant may demand the whole army, but the king is required either
+    // way — a seat with its royal still in the tray cannot make a first move.
+    private static string? NotReadyReason(Game game, Color seat)
+    {
+        var tray = PlacementSetupMoves.TrayOf(game.Engine.State, seat);
+        if (tray == null)
+            return null;
+        if (game.Variant.RequiresFullPlacement && tray.Count > 0)
+            return "Place all your pieces before finishing setup.";
+        if (tray.Any(def => def is IRoyal))
+            return "Place your king before finishing setup.";
+        return null;
+    }
+
     private static bool TryApplySetupMove(Game game, Color seat, Move move)
     {
         var state = game.Engine.State;
+        if (move.IsPlacement)
+        {
+            return move.From < 0
+                ? move.Promotion is { } def && PlacementSetupMoves.TryPlace(state, seat, move.To, def)
+                : PlacementSetupMoves.TryReturn(state, seat, move.From);
+        }
+
         foreach (var candidate in PlacementSetupMoves.Generate(state, seat))
         {
             if (!candidate.SameAction(move))

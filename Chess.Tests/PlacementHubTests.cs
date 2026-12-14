@@ -37,32 +37,110 @@ public class PlacementHubTests
         return (whiteHub, whiteClient, blackHub, blackClient, game);
     }
 
+    private static async Task PlaceStandardArmy(GameHub hub, Game game)
+    {
+        var standard = Fen.Parse(Fen.StartPosition, game.Variant.Pieces);
+        for (var square = 0; square < Squares.Count; square++)
+        {
+            var piece = standard.Board[square];
+            if (!piece.IsEmpty)
+                await hub.PlacePiece(square, piece.Def!.FenSymbol.ToString());
+        }
+    }
+
     [Fact]
-    public async Task SecondPlayerJoinEntersSetupPhase()
+    public async Task SecondPlayerJoinEntersSetupPhaseWithFullTrays()
     {
         var fx = new PlacementFixture();
-        var (_, whiteClient, _, blackClient, _) = await StartSetup(fx);
+        var (whiteHub, whiteClient, _, blackClient, _) = await StartSetup(fx);
 
         Assert.Equal("setup", whiteClient.LastUpdated!.Status);
         Assert.Equal("setup", blackClient.LastUpdated!.Status);
         Assert.False(whiteClient.LastUpdated.SetupDone);
         Assert.False(whiteClient.LastUpdated.OpponentSetupDone);
 
-        var whiteMoves = whiteClient.LastUpdated.LegalMoves;
+        Assert.Equal(16, whiteClient.LastUpdated.Tray!.Count);
+        Assert.Equal(16, blackClient.LastUpdated.Tray!.Count);
+        Assert.Empty(whiteClient.LastUpdated.LegalMoves);
+        Assert.Empty(blackClient.LastUpdated.LegalMoves);
+
+        await whiteHub.PlacePiece(Squares.FromName("b1"), "n");
+
+        var whiteMoves = whiteClient.LastUpdated!.LegalMoves;
         Assert.NotEmpty(whiteMoves);
         Assert.All(whiteMoves, move =>
         {
-            Assert.True(move.From < 32);
+            Assert.Equal(Squares.FromName("b1"), move.From);
             Assert.True(move.To < 32);
         });
+        Assert.Empty(blackClient.LastUpdated!.LegalMoves);
+    }
 
-        var blackMoves = blackClient.LastUpdated.LegalMoves;
-        Assert.NotEmpty(blackMoves);
-        Assert.All(blackMoves, move =>
-        {
-            Assert.True(move.From >= 32);
-            Assert.True(move.To >= 32);
-        });
+    [Fact]
+    public async Task PlacingFromTrayPutsPieceOnBoard()
+    {
+        var fx = new PlacementFixture();
+        var (whiteHub, whiteClient, _, _, _) = await StartSetup(fx);
+
+        await whiteHub.PlacePiece(Squares.FromName("e4"), "p");
+
+        Assert.Equal(15, whiteClient.LastUpdated!.Tray!.Count);
+        var rows = whiteClient.LastUpdated.Fen.Split(' ')[0].Split('/');
+        Assert.Equal("4P3", rows[4]);
+    }
+
+    [Fact]
+    public async Task PlacingValidatesTargetAndReserve()
+    {
+        var fx = new PlacementFixture();
+        var (whiteHub, whiteClient, _, _, _) = await StartSetup(fx);
+
+        await whiteHub.PlacePiece(Squares.FromName("e2"), "p");
+        Assert.Equal(15, whiteClient.LastUpdated!.Tray!.Count);
+
+        await whiteHub.PlacePiece(Squares.FromName("e2"), "p");
+        Assert.Equal("Move is not allowed.", whiteClient.LastError);
+        Assert.Equal(15, whiteClient.LastUpdated.Tray!.Count);
+
+        await whiteHub.PlacePiece(Squares.FromName("e5"), "p");
+        Assert.Equal("Move is not allowed.", whiteClient.LastError);
+        Assert.Equal(15, whiteClient.LastUpdated.Tray!.Count);
+
+        await whiteHub.PlacePiece(Squares.FromName("e3"), "q");
+        Assert.Equal(14, whiteClient.LastUpdated.Tray!.Count);
+
+        await whiteHub.PlacePiece(Squares.FromName("d1"), "q");
+        Assert.Equal("Move is not allowed.", whiteClient.LastError);
+        Assert.Equal(14, whiteClient.LastUpdated.Tray!.Count);
+    }
+
+    [Fact]
+    public async Task ReturningPieceToTrayRestoresReserve()
+    {
+        var fx = new PlacementFixture();
+        var (whiteHub, whiteClient, _, _, _) = await StartSetup(fx);
+
+        await whiteHub.PlacePiece(Squares.FromName("e4"), "p");
+        Assert.Equal(15, whiteClient.LastUpdated!.Tray!.Count);
+
+        await whiteHub.RemovePiece(Squares.FromName("e4"));
+
+        Assert.Equal(16, whiteClient.LastUpdated.Tray!.Count);
+        var rows = whiteClient.LastUpdated.Fen.Split(' ')[0].Split('/');
+        Assert.Equal("8", rows[4]);
+    }
+
+    [Fact]
+    public async Task TrayIsOnlySharedWithItsOwner()
+    {
+        var fx = new PlacementFixture();
+        var (whiteHub, whiteClient, _, blackClient, game) = await StartSetup(fx);
+
+        await whiteHub.PlacePiece(Squares.FromName("e2"), "p");
+
+        Assert.Equal(15, whiteClient.LastUpdated!.Tray!.Count);
+        Assert.Equal(16, blackClient.LastUpdated!.Tray!.Count);
+        Assert.Null(GameSnapshot.Build(game, null).Tray);
     }
 
     [Fact]
@@ -71,6 +149,7 @@ public class PlacementHubTests
         var fx = new PlacementFixture();
         var (whiteHub, whiteClient, _, blackClient, game) = await StartSetup(fx);
 
+        await PlaceStandardArmy(whiteHub, game);
         await whiteHub.MakeMove(Squares.FromName("b1"), Squares.FromName("a3"), null);
 
         Assert.NotNull(whiteClient.LastUpdated);
@@ -83,11 +162,11 @@ public class PlacementHubTests
 
         var blackRows = blackClient.LastUpdated!.Fen.Split(' ')[0].Split('/');
         Assert.Equal("8", blackRows[5]);
-        Assert.Equal("RNBQKBNR", blackRows[7]);
+        Assert.Equal("8", blackRows[7]);
 
         var spectatorRows = GameSnapshot.Build(game, null).Fen.Split(' ')[0].Split('/');
         Assert.Equal("8", spectatorRows[5]);
-        Assert.Equal("RNBQKBNR", spectatorRows[7]);
+        Assert.Equal("8", spectatorRows[7]);
     }
 
     [Fact]
@@ -101,16 +180,31 @@ public class PlacementHubTests
 
         await whiteHub.MakeMove(Squares.FromName("a2"), Squares.FromName("a5"), null);
         Assert.Equal("Move is not allowed.", whiteClient.LastError);
-        Assert.Equal("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
-            whiteClient.LastUpdated!.Fen);
+        Assert.Equal("8/8/8/8/8/8/8/8 w - - 0 1", whiteClient.LastUpdated!.Fen);
+    }
+
+    [Fact]
+    public async Task FinishSetupBlockedUntilArmyPlaced()
+    {
+        var fx = new PlacementFixture();
+        var (whiteHub, whiteClient, _, _, _) = await StartSetup(fx);
+
+        await whiteHub.FinishSetup();
+
+        Assert.Equal(
+            "Place all your pieces before finishing setup.",
+            whiteClient.LastError);
+        Assert.Equal("setup", whiteClient.LastUpdated!.Status);
+        Assert.False(whiteClient.LastUpdated.SetupDone);
     }
 
     [Fact]
     public async Task FinishSetupWaitsForBothPlayers()
     {
         var fx = new PlacementFixture();
-        var (whiteHub, whiteClient, _, blackClient, _) = await StartSetup(fx);
+        var (whiteHub, whiteClient, _, blackClient, game) = await StartSetup(fx);
 
+        await PlaceStandardArmy(whiteHub, game);
         await whiteHub.FinishSetup();
 
         Assert.Equal("setup", whiteClient.LastUpdated!.Status);
@@ -125,8 +219,10 @@ public class PlacementHubTests
     public async Task BothPlayersFinishingSetupStartsTheGame()
     {
         var fx = new PlacementFixture();
-        var (whiteHub, whiteClient, blackHub, blackClient, _) = await StartSetup(fx);
+        var (whiteHub, whiteClient, blackHub, blackClient, game) = await StartSetup(fx);
 
+        await PlaceStandardArmy(whiteHub, game);
+        await PlaceStandardArmy(blackHub, game);
         await whiteHub.FinishSetup();
         await blackHub.FinishSetup();
 
@@ -136,6 +232,7 @@ public class PlacementHubTests
         Assert.True(whiteClient.LastUpdated.OpponentSetupDone);
         Assert.True(blackClient.LastUpdated.SetupDone);
         Assert.True(blackClient.LastUpdated.OpponentSetupDone);
+        Assert.Null(whiteClient.LastUpdated.Tray);
 
         Assert.Equal(20, whiteClient.LastUpdated.LegalMoves.Count);
         Assert.Equal("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",

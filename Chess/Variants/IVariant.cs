@@ -23,6 +23,13 @@ public interface IVariant
     /// </summary>
     bool RequiresSetup { get; }
 
+    /// <summary>
+    /// True when a player must empty their tray — place every piece of their army —
+    /// before finishing setup; false when only the king has to be on the board and
+    /// pieces may stay in the tray. Ignored by variants whose setup has no tray.
+    /// </summary>
+    bool RequiresFullPlacement => false;
+
     /// <summary>Builds the initial position when a game is created.</summary>
     IGameSetup Setup { get; }
 
