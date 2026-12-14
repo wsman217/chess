@@ -1,17 +1,4 @@
-import type { Cell, Color, PieceKind } from "./types";
-
-const KIND_FROM_LETTER: Record<string, PieceKind> = {
-  p: "pawn",
-  n: "knight",
-  b: "bishop",
-  r: "rook",
-  q: "queen",
-  k: "king",
-};
-
-export function kindFromLetter(letter: string): PieceKind {
-  return KIND_FROM_LETTER[letter];
-}
+import type { Cell, Color } from "./types";
 
 export interface ParsedFen {
   board: Cell[];
@@ -40,7 +27,7 @@ export function parseFen(fen: string): ParsedFen {
       continue;
     }
     const color: Color = symbol === symbol.toUpperCase() ? "white" : "black";
-    board[rank * 8 + file] = { color, kind: kindFromLetter(symbol.toLowerCase()) };
+    board[rank * 8 + file] = { color, kind: symbol.toLowerCase() };
     file++;
   }
   return { board, turn: parts[1] === "b" ? "black" : "white" };

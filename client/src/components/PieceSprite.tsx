@@ -1,5 +1,5 @@
 import {forwardRef, SVGAttributes} from "react";
-import {Color, Piece, PieceKind} from "../types";
+import {Color, Piece} from "../types";
 import {SVG_PIECE_MAP} from "./SvgPieces.tsx";
 
 interface PieceSpriteProps {
@@ -9,7 +9,7 @@ interface PieceSpriteProps {
 
 interface SvgPieceProps extends SVGAttributes<SVGSVGElement> {
     color: Color;
-    piece: PieceKind;
+    piece: string;
 }
 
 const SvgPiece = forwardRef<SVGSVGElement, SvgPieceProps>(

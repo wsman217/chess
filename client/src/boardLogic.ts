@@ -1,4 +1,3 @@
-import { kindFromLetter } from "./fen";
 import type { Cell, MoveDto, Piece } from "./types";
 
 export function squareName(square: number): string {
@@ -31,7 +30,7 @@ export function applyMoveForDisplay(
   if (move.from < 0) {
     next[move.to] = {
       color: moverColor as Piece["color"],
-      kind: kindFromLetter(move.promotion ?? ""),
+      kind: move.promotion ?? "",
     };
     return next;
   }
@@ -85,7 +84,7 @@ export function applyMoveForDisplay(
     next[victim] = null;
   }
   next[move.to] = move.promotion
-    ? { color: piece.color, kind: kindFromLetter(move.promotion) }
+    ? { color: piece.color, kind: move.promotion }
     : piece;
   return next;
 }

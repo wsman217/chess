@@ -52,19 +52,11 @@ export interface CreateGameResponse {
 
 export type Color = "white" | "black";
 
-export type PieceKind =
-  | "pawn"
-  | "knight"
-  | "bishop"
-  | "rook"
-  | "queen"
-  | "king";
-
 // What a square holds as far as the viewer is concerned: a piece, a square
 // hidden by fog of war, or nothing.
 export type Cell = Piece | "fog" | null;
 
 export interface Piece {
   color: Color;
-  kind: PieceKind;
+  kind: string;
 }

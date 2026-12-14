@@ -1,4 +1,6 @@
 import { SVGAttributes, forwardRef } from "react";
+import { ForwardRefExoticComponent } from "react";
+import {Color} from "../types";
 
 interface IndividualPieceProps extends SVGAttributes<SVGSVGElement> {
     fillColor?: string;
@@ -614,21 +616,21 @@ export const BlackPawn = forwardRef<SVGSVGElement, IndividualPieceProps>(
     ),
 );
 
-export const SVG_PIECE_MAP = {
+export const SVG_PIECE_MAP: Record<Color, Record<string, ForwardRefExoticComponent<any>>> = {
     white: {
-        king: WhiteKing,
-        queen: WhiteQueen,
-        rook: WhiteRook,
-        bishop: WhiteBishop,
-        knight: WhiteKnight,
-        pawn: WhitePawn,
+        k: WhiteKing,
+        q: WhiteQueen,
+        r: WhiteRook,
+        b: WhiteBishop,
+        n: WhiteKnight,
+        p: WhitePawn,
     },
     black: {
-        king: BlackKing,
-        queen: BlackQueen,
-        rook: BlackRook,
-        bishop: BlackBishop,
-        knight: BlackKnight,
-        pawn: BlackPawn,
+        k: BlackKing,
+        q: BlackQueen,
+        r: BlackRook,
+        b: BlackBishop,
+        n: BlackKnight,
+        p: BlackPawn,
     },
 };
