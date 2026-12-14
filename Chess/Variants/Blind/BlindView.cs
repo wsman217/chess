@@ -10,14 +10,14 @@ public sealed class BlindView : IBoardView
 
     public bool IsVisible(GameState state, Color viewer, int square)
     {
-        return Visibility.IsOwnPiece(state, viewer, square);
+        return true;
     }
 
     public string RenderFen(GameState state, Color? viewer)
     {
         var enPassant = EnPassant(state, viewer) < 0 ? "-" : null;
         return viewer is not { } seat
-            ? Fen.Generate(state, _ => Fen.HiddenSquare, null, enPassant)
+            ? Fen.Generate(state, _ => viewer == Color.White ? 'P' : 'p', null, enPassant)
             : Fen.Generate(state, square => Symbol(state, seat, square), null, enPassant);
     }
 
@@ -52,6 +52,6 @@ public sealed class BlindView : IBoardView
             return '\0';
         }
         
-        return !IsVisible(state, viewer, square) ? Fen.HiddenSquare : Fen.SymbolOf(piece);
+        return !Visibility.IsOwnPiece(state, viewer, square) ? viewer != Color.White ? 'P' : 'p' : Fen.SymbolOf(piece);
     }
 }
