@@ -6,10 +6,10 @@ namespace Chess.Engine;
 // square arithmetic alone cannot tell an edge crossing from a real neighboring square.
 public static class AttackDetector
 {
-    private static readonly int[] KnightOffsets = { 6, 15, 17, 10, -6, -15, -17, -10 };
-    private static readonly int[] KingOffsets = { 1, -1, 8, -8, 7, -7, 9, -9 };
-    private static readonly int[] DiagonalDirections = { 7, -7, 9, -9 };
-    private static readonly int[] StraightDirections = { 1, -1, 8, -8 };
+    private static readonly int[] KnightOffsets = [6, 15, 17, 10, -6, -15, -17, -10];
+    private static readonly int[] KingOffsets = [1, -1, 8, -8, 7, -7, 9, -9];
+    private static readonly int[] DiagonalDirections = [7, -7, 9, -9];
+    private static readonly int[] StraightDirections = [1, -1, 8, -8];
 
     public static bool IsAttacked(Board board, int square, Color byColor, bool includeKings = true)
     {
@@ -30,14 +30,13 @@ public static class AttackDetector
                 return true;
         }
 
-        foreach (var offset in KnightOffsets)
+        if ((from offset in KnightOffsets
+                select square + offset
+                into target
+                where IsStepTarget(square, target)
+                select board[target]).Any(attacker => attacker.Type == PieceType.Knight && attacker.Color == byColor))
         {
-            var target = square + offset;
-            if (!IsStepTarget(square, target))
-                continue;
-            var attacker = board[target];
-            if (attacker.Type == PieceType.Knight && attacker.Color == byColor)
-                return true;
+            return true;
         }
 
         if (includeKings)

@@ -28,8 +28,12 @@ public class Program
 
         app.UseCors();
 
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+
         app.MapControllers();
         app.MapHub<GameHub>("/hubs/game");
+        app.MapFallbackToFile("/g/{*path}", "index.html");
 
         app.Run();
     }
