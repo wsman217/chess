@@ -15,7 +15,7 @@ public static class Visibility
                AttackDetector.IsAttacked(state.Board, square, viewer);
     }
 
-    private static bool IsOwnPiece(GameState state, Color viewer, int square)
+    public static bool IsOwnPiece(GameState state, Color viewer, int square)
     {
         var piece = state.Board[square];
         return !piece.IsEmpty && piece.Color == viewer;

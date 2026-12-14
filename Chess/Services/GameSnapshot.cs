@@ -158,7 +158,7 @@ public static class GameSnapshot
     {
         var actual = game.Engine.State;
         var standard = new GameState();
-        PlacementSetup.Instance.Apply(standard, Random.Shared);
+        game.Variant.Setup.Apply(standard, Random.Shared);
         if (viewer is { } mine)
             for (var square = 0; square < Squares.Count; square++)
                 if (PlacementSetupMoves.InOwnHalf(mine, square))

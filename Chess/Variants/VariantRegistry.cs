@@ -11,7 +11,8 @@ public static class VariantRegistry
         Antichess.Instance,
         Atomic.Instance,
         Placement.Instance,
-        FogChess.Instance
+        FogChess.Instance,
+        BlindChess.Instance
     };
 
     public static IReadOnlyList<IVariant> All => Variants;

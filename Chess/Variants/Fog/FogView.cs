@@ -47,14 +47,7 @@ public sealed class FogView : IBoardView
             return new List<HistoryEntry>();
 
         var own = new List<HistoryEntry>(history.Count);
-        for (var i = 0; i < history.Count; i++)
-        {
-            // Moves alternate from the initial position, so the index parity
-            // identifies the side that played each move. Entries keep their
-            // original move number, so the viewer's list still reads 1., 2., 3.
-            if ((i % 2 == 0) == (seat == Color.White))
-                own.Add(history[i]);
-        }
+        own.AddRange(history.Where((_, i) => i % 2 == 0 == (seat == Color.White)));
 
         return own;
     }
