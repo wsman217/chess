@@ -11,13 +11,23 @@ public static class Fen
     // may not see. Never used by the canonical board representation.
     public const char HiddenSquare = '?';
 
-    public static GameState Parse(string fen)
+    public static GameState Parse(string fen, PieceCatalog? pieces = null)
+    {
+        var state = new GameState(pieces);
+        ReadInto(state, fen);
+        return state;
+    }
+
+    // Parses every field of a FEN into an existing state. The placement field
+    // resolves through the state's own catalog, so a starting-position literal
+    // is read against the variant's pieces and fails loudly on a symbol the
+    // variant does not define.
+    public static void ReadInto(GameState state, string fen)
     {
         var parts = fen.Split(' ');
         if (parts.Length != 6)
             throw new FormatException($"Invalid FEN: {fen}");
 
-        var state = new GameState();
         ParsePlacement(parts[0], state);
 
         state.SideToMove = parts[1] == "b" ? Color.Black : Color.White;
@@ -27,44 +37,41 @@ public static class Fen
         state.EnPassantSquare = parts[3] == "-" ? -1 : Squares.FromName(parts[3]);
 
         state.HalfmoveClock = int.Parse(parts[4]);
-        
-        state.FullmoveNumber = int.Parse(parts[5]);
 
-        return state;
+        state.FullmoveNumber = int.Parse(parts[5]);
     }
 
     private static void ParsePlacement(string field, GameState state)
     {
-        var rank = 7;
-        var file = 0;
-        foreach (var symbol in field)
+        var rows = field.Split('/');
+        if (rows.Length != 8)
+            throw new FormatException($"Invalid FEN placement: {field}");
+
+        var rank = rows.Length - 1;
+        foreach (var row in rows)
         {
-            if (symbol == '/')
+            var file = 0;
+            foreach (var symbol in row)
             {
-                rank--;
-                file = 0;
-                continue;
+                if (char.IsDigit(symbol))
+                {
+                    file += symbol - '0';
+                    continue;
+                }
+
+                var def = state.Pieces.FindBySymbol(symbol);
+                if (def is null)
+                    throw new FormatException($"Invalid piece symbol: {symbol}");
+                if (file > 7)
+                    throw new FormatException($"Invalid FEN row '{row}': too many squares");
+                var color = char.IsUpper(symbol) ? Color.White : Color.Black;
+                state.Board.SetPiece(Squares.Make(file, rank), new Piece(color, def));
+                file++;
             }
 
-            if (char.IsDigit(symbol))
-            {
-                file += symbol - '0';
-                continue;
-            }
-
-            var type = char.ToLowerInvariant(symbol) switch
-            {
-                'p' => PieceType.Pawn,
-                'n' => PieceType.Knight,
-                'b' => PieceType.Bishop,
-                'r' => PieceType.Rook,
-                'q' => PieceType.Queen,
-                'k' => PieceType.King,
-                _ => throw new FormatException($"Invalid piece symbol: {symbol}")
-            };
-            var color = char.IsUpper(symbol) ? Color.White : Color.Black;
-            state.Board.SetPiece(Squares.Make(file, rank), new Piece(color, type));
-            file++;
+            if (file != 8)
+                throw new FormatException($"Invalid FEN row '{row}': expected 8 files, got {file}");
+            rank--;
         }
     }
 
@@ -149,16 +156,9 @@ public static class Fen
 
     public static char SymbolOf(Piece piece)
     {
-        var symbol = piece.Type switch
-        {
-            PieceType.Pawn => 'p',
-            PieceType.Knight => 'n',
-            PieceType.Bishop => 'b',
-            PieceType.Rook => 'r',
-            PieceType.Queen => 'q',
-            PieceType.King => 'k',
-            _ => '?'
-        };
+        if (piece.IsEmpty)
+            return '?';
+        var symbol = piece.Def!.FenSymbol;
         return piece.Color == Color.White
             ? char.ToUpperInvariant(symbol)
             : symbol;

@@ -81,8 +81,8 @@ public class EngineTests
         var castle = Assert.Single(legal, m => m.Flags.HasFlag(MoveFlags.Castle) && m.To == Squares.FromName("g1"));
         engine.ApplyMove(castle);
 
-        Assert.Equal(PieceType.King, engine.State.Board[Squares.FromName("g1")].Type);
-        Assert.Equal(PieceType.Rook, engine.State.Board[Squares.FromName("f1")].Type);
+        Assert.Equal(StandardPieces.King, engine.State.Board[Squares.FromName("g1")].Def);
+        Assert.Equal(StandardPieces.Rook, engine.State.Board[Squares.FromName("f1")].Def);
         Assert.Equal(CastlingRights.None, engine.State.Castling.ForColor(Color.White));
         Assert.Equal(CastlingRights.Black, engine.State.Castling.ForColor(Color.Black));
     }
@@ -95,8 +95,8 @@ public class EngineTests
         var castle = Assert.Single(legal, m => m.Flags.HasFlag(MoveFlags.Castle) && m.To == Squares.FromName("c1"));
         engine.ApplyMove(castle);
 
-        Assert.Equal(PieceType.King, engine.State.Board[Squares.FromName("c1")].Type);
-        Assert.Equal(PieceType.Rook, engine.State.Board[Squares.FromName("d1")].Type);
+        Assert.Equal(StandardPieces.King, engine.State.Board[Squares.FromName("c1")].Def);
+        Assert.Equal(StandardPieces.Rook, engine.State.Board[Squares.FromName("d1")].Def);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class EngineTests
         engine.ApplyMove(ep);
 
         Assert.True(engine.State.Board[Squares.FromName("d5")].IsEmpty);
-        Assert.Equal(PieceType.Pawn, engine.State.Board[Squares.FromName("d6")].Type);
+        Assert.Equal(StandardPieces.Pawn, engine.State.Board[Squares.FromName("d6")].Def);
     }
 
     [Fact]
@@ -129,10 +129,10 @@ public class EngineTests
         var legal = engine.GetLegalMoves();
         var promotions = legal.Where(m => m.Flags.HasFlag(MoveFlags.Promotion)).ToList();
         Assert.Equal(4, promotions.Count);
-        Assert.Contains(promotions, m => m.Promotion == PieceType.Queen);
-        Assert.Contains(promotions, m => m.Promotion == PieceType.Knight);
-        Assert.Contains(promotions, m => m.Promotion == PieceType.Rook);
-        Assert.Contains(promotions, m => m.Promotion == PieceType.Bishop);
+        Assert.Contains(promotions, m => m.Promotion == StandardPieces.Queen);
+        Assert.Contains(promotions, m => m.Promotion == StandardPieces.Knight);
+        Assert.Contains(promotions, m => m.Promotion == StandardPieces.Rook);
+        Assert.Contains(promotions, m => m.Promotion == StandardPieces.Bishop);
     }
 
     [Fact]

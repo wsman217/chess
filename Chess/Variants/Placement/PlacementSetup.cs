@@ -8,7 +8,7 @@ public sealed class PlacementSetup : IGameSetup
 
     public void Apply(GameState state, Random rng)
     {
-        StandardSetup.Instance.Apply(state, rng);
+        FenSetup.Standard.Apply(state, rng);
         state.Castling = CastlingRights.None;
         state.Ext = new PlacementState();
     }

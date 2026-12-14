@@ -11,7 +11,7 @@ public sealed class AtomicLegality : IMoveLegality
             return true;
         if (IsThreatImmune(state.Board, kingSquare, color.Opposite()))
             return false;
-        return AttackDetector.IsAttacked(state.Board, kingSquare, color.Opposite());
+        return AttackDetector.IsAttacked(state, kingSquare, color.Opposite());
     }
 
     public bool IsLegalAfterMove(GameState state, Color mover)
@@ -27,10 +27,10 @@ public sealed class AtomicLegality : IMoveLegality
     {
     }
 
-    public static bool IsAttacked(Board board, int square, Color byColor)
+    public static bool IsAttacked(GameState state, int square, Color byColor)
     {
-        return !IsThreatImmune(board, square, byColor) &&
-               AttackDetector.IsAttacked(board, square, byColor);
+        return !IsThreatImmune(state.Board, square, byColor) &&
+               AttackDetector.IsAttacked(state, square, byColor);
     }
 
     // In atomic a piece standing next to the enemy king cannot deliver check: capturing it

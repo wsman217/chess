@@ -7,7 +7,7 @@ namespace Chess.Tests;
 public class VariantTests
 {
     private static GameEngine CreateEngine(IVariant variant, string fen) =>
-        new(variant, Fen.Parse(fen));
+        new(variant, Fen.Parse(fen, variant.Pieces));
 
     private static void Play(GameEngine engine, string from, string to)
     {
@@ -108,7 +108,7 @@ public class VariantTests
             .Where(move => move.To == Squares.FromName("e8"))
             .ToList();
         Assert.Equal(5, promotions.Count);
-        Assert.Contains(promotions, move => move.Promotion == PieceType.King);
+        Assert.Contains(promotions, move => move.Promotion == StandardPieces.King);
     }
 
     [Fact]
@@ -182,23 +182,23 @@ public class VariantTests
         var state = new GameState();
         Chess960Setup.Instance.Apply(state, new Random(seed));
 
-        var backRank = new PieceType[8];
-        var oppositeBackRank = new PieceType[8];
+        var backRank = new PieceDefinition?[8];
+        var oppositeBackRank = new PieceDefinition?[8];
         for (var file = 0; file < 8; file++)
         {
-            backRank[file] = state.Board[Squares.Make(file, 0)].Type;
-            oppositeBackRank[file] = state.Board[Squares.Make(file, 7)].Type;
+            backRank[file] = state.Board[Squares.Make(file, 0)].Def;
+            oppositeBackRank[file] = state.Board[Squares.Make(file, 7)].Def;
         }
 
         Assert.Equal(backRank, oppositeBackRank);
 
-        var kingFile = Array.IndexOf(backRank, PieceType.King);
-        var rookFiles = FilesOf(backRank, PieceType.Rook);
+        var kingFile = Array.FindIndex(backRank, def => def is IRoyal);
+        var rookFiles = FilesOf(backRank, def => def is ICastlingPartner);
         Assert.Equal(2, rookFiles.Length);
         Assert.True(rookFiles[0] < kingFile);
         Assert.True(kingFile < rookFiles[1]);
 
-        var bishopFiles = FilesOf(backRank, PieceType.Bishop);
+        var bishopFiles = FilesOf(backRank, def => def == StandardPieces.Bishop);
         Assert.Equal(2, bishopFiles.Length);
         Assert.NotEqual(bishopFiles[0] % 2, bishopFiles[1] % 2);
     }
@@ -228,12 +228,12 @@ public class VariantTests
         Assert.Equal(2, castles.Count);
     }
 
-    private static int[] FilesOf(PieceType[] backRank, PieceType type)
+    private static int[] FilesOf(PieceDefinition?[] backRank, Func<PieceDefinition?, bool> match)
     {
         var files = new List<int>();
         for (var file = 0; file < backRank.Length; file++)
         {
-            if (backRank[file] == type)
+            if (match(backRank[file]))
                 files.Add(file);
         }
         return files.ToArray();

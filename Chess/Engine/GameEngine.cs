@@ -37,7 +37,7 @@ public sealed class GameEngine : IPositionWriter
 
     public static GameEngine Create(IVariant variant, Random? rng = null)
     {
-        var state = new GameState();
+        var state = new GameState(variant.Pieces);
         variant.Setup.Apply(state, rng ?? Random.Shared);
         return new GameEngine(variant, state);
     }
@@ -255,13 +255,13 @@ public sealed class GameEngine : IPositionWriter
             if (colorRights == CastlingRights.None)
                 continue;
 
-            if (!IsPiece(board[geometry.KingStart(color)], color, PieceType.King))
+            if (!IsRoyal(board[geometry.KingStart(color)], color))
                 rights &= color == Color.White ? ~CastlingRights.White : ~CastlingRights.Black;
-            if (!IsPiece(board[geometry.RookStart(color, true)], color, PieceType.Rook))
+            if (!IsCastlingPartner(board[geometry.RookStart(color, true)], color))
                 rights &= color == Color.White
                     ? ~CastlingRights.WhiteKingSide
                     : ~CastlingRights.BlackKingSide;
-            if (!IsPiece(board[geometry.RookStart(color, false)], color, PieceType.Rook))
+            if (!IsCastlingPartner(board[geometry.RookStart(color, false)], color))
                 rights &= color == Color.White
                     ? ~CastlingRights.WhiteQueenSide
                     : ~CastlingRights.BlackQueenSide;
@@ -270,17 +270,22 @@ public sealed class GameEngine : IPositionWriter
         State.Castling = rights;
     }
 
-    private static bool IsPiece(Piece piece, Color color, PieceType type)
+    private static bool IsRoyal(Piece piece, Color color)
     {
-        return !piece.IsEmpty && piece.Color == color && piece.Type == type;
+        return !piece.IsEmpty && piece.Color == color && piece.Def is IRoyal;
     }
 
-    // The halfmove clock resets on pawn moves and captures; the en passant target exists
-    // only directly behind a pawn that just advanced two squares.
+    private static bool IsCastlingPartner(Piece piece, Color color)
+    {
+        return !piece.IsEmpty && piece.Color == color && piece.Def is ICastlingPartner;
+    }
+
+    // The halfmove clock resets on moves by pieces that reset it (pawns) and on captures;
+    // the en passant target exists only directly behind a pawn that just advanced two squares.
     private void UpdateTurnCounters(Move move, Piece movingPiece, bool extraRemoved)
     {
         var isCapture = (move.Flags & MoveFlags.Capture) != 0 || extraRemoved;
-        if (move.IsPlacement || movingPiece.Type == PieceType.Pawn || isCapture)
+        if (move.IsPlacement || movingPiece.Def is IResetsHalfmoveClock || isCapture)
             State.HalfmoveClock = 0;
         else
             State.HalfmoveClock++;

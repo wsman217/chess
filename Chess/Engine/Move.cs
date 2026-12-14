@@ -16,12 +16,15 @@ public readonly struct Move : IEquatable<Move>
 {
     public int From { get; }
     public int To { get; }
-    public PieceType Promotion { get; }
+
+    /// <summary>The definition to promote into, or null when the move does not promote.</summary>
+    public PieceDefinition? Promotion { get; }
+
     public MoveFlags Flags { get; }
 
-    public static readonly Move None = new(-1, -1, MoveFlags.None, PieceType.None);
+    public static readonly Move None = new(-1, -1, MoveFlags.None);
 
-    public Move(int from, int to, MoveFlags flags = MoveFlags.None, PieceType promotion = PieceType.None)
+    public Move(int from, int to, MoveFlags flags = MoveFlags.None, PieceDefinition? promotion = null)
     {
         From = from;
         To = to;
@@ -60,15 +63,15 @@ public readonly struct Move : IEquatable<Move>
     {
         if (IsPlacement)
             return $"= {Squares.Name(To)}{PromotionSuffix(Promotion)}";
-        
+
         var text = Flags.HasFlag(MoveFlags.Castle)
             ? To == Squares.Make(6, Squares.Rank(From)) ? "O-O" : "O-O-O"
             : $"{Squares.Name(From)}{(IsCapture ? "x" : "")}{Squares.Name(To)}";
         return text + PromotionSuffix(Promotion);
     }
 
-    private static string PromotionSuffix(PieceType promotion)
+    private static string PromotionSuffix(PieceDefinition? promotion)
     {
-        return promotion == PieceType.None ? "" : $"={promotion}";
+        return promotion is null ? "" : $"={promotion.SanLetter}";
     }
 }

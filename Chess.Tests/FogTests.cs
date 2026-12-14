@@ -29,7 +29,7 @@ public class FogTests
 
     private static Game FogGame(string fen)
     {
-        var engine = new GameEngine(FogChess.Instance, Fen.Parse(fen));
+        var engine = new GameEngine(FogChess.Instance, Fen.Parse(fen, FogChess.Instance.Pieces));
         return new Game("FOG001", FogChess.Instance, engine)
         {
             Status = GameStatus.Active,

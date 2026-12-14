@@ -3,21 +3,23 @@ namespace Chess.Engine;
 public readonly struct Piece : IEquatable<Piece>
 {
     public Color Color { get; }
-    public PieceType Type { get; }
 
-    public bool IsEmpty => Type == PieceType.None;
+    /// <summary>The kind of piece standing here, or null for an empty square.</summary>
+    public PieceDefinition? Def { get; }
 
-    public Piece(Color color, PieceType type)
+    public bool IsEmpty => Def is null;
+
+    public Piece(Color color, PieceDefinition? def)
     {
         Color = color;
-        Type = type;
+        Def = def;
     }
 
     public static readonly Piece Empty = default;
 
     public bool Equals(Piece other)
     {
-        return Color == other.Color && Type == other.Type;
+        return Color == other.Color && Def == other.Def;
     }
 
     public override bool Equals(object? obj)
@@ -27,11 +29,11 @@ public readonly struct Piece : IEquatable<Piece>
 
     public override int GetHashCode()
     {
-        return ((int)Color << 3) | (int)Type;
+        return HashCode.Combine(Color, Def);
     }
 
     public override string ToString()
     {
-        return Type == PieceType.None ? "." : $"{(Color == Color.White ? 'w' : 'b')}{Type}";
+        return Def is null ? "." : $"{(Color == Color.White ? 'w' : 'b')}{Def.FenSymbol}";
     }
 }

@@ -34,7 +34,7 @@ public sealed class AtomicCaptureEffect : ICaptureEffect
             if (Math.Abs(Squares.File(square) - file) > 1)
                 continue;
             var piece = board[square];
-            if (piece.IsEmpty || piece.Type == PieceType.Pawn)
+            if (piece.IsEmpty || piece.Def is IExplosionExempt)
                 continue;
             writer.SetPiece(square, Piece.Empty);
             removed = true;

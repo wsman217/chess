@@ -18,7 +18,8 @@ public sealed class FogChess : IVariant
         "Only squares your pieces attack are visible; hidden squares are masked from your view.";
 
     public bool RequiresSetup => false;
-    public IGameSetup Setup => StandardSetup.Instance;
+    public IGameSetup Setup => FenSetup.Standard;
+    public PieceCatalog Pieces => StandardPieces.Catalog;
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality { get; } = new KingSafetyLegality();
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;

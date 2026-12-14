@@ -8,7 +8,7 @@ public class BlindSetup : IGameSetup
 
     public void Apply(GameState state, Random rng)
     {
-        StandardSetup.Instance.Apply(state, rng);
+        FenSetup.Standard.Apply(state, rng);
         state.Castling = CastlingRights.All;
         state.Ext = new PlacementState();
     }

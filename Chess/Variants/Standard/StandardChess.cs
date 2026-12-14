@@ -10,7 +10,8 @@ public sealed class StandardChess : IVariant
     public string Name => "Standard Chess";
     public string Description => "The classic game of chess.";
     public bool RequiresSetup => false;
-    public IGameSetup Setup => StandardSetup.Instance;
+    public IGameSetup Setup => FenSetup.Standard;
+    public PieceCatalog Pieces => StandardPieces.Catalog;
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality { get; } = new KingSafetyLegality();
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;

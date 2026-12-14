@@ -91,26 +91,40 @@ public sealed class GameHub : Hub<IGameClient>
 
     public async Task MakeMove(int from, int to, string? promotion)
     {
-        var pieceType = GameSnapshot.ParsePieceType(promotion);
-        if (promotion != null && pieceType == PieceType.None)
+        var game = RequireGame(out var error);
+        if (game == null)
+        {
+            await Clients.Caller.Error(error!);
+            return;
+        }
+
+        var promotionDef = GameSnapshot.ParsePiece(promotion, game.Variant.Pieces);
+        if (promotion != null && promotionDef is null)
         {
             await Clients.Caller.Error("Unknown promotion piece.");
             return;
         }
 
-        await ApplyAction(new Move(from, to, MoveFlags.None, pieceType));
+        await ApplyAction(new Move(from, to, MoveFlags.None, promotionDef));
     }
 
     public async Task PlacePiece(int square, string piece)
     {
-        var pieceType = GameSnapshot.ParsePieceType(piece);
-        if (pieceType == PieceType.None || pieceType == PieceType.King)
+        var game = RequireGame(out var error);
+        if (game == null)
+        {
+            await Clients.Caller.Error(error!);
+            return;
+        }
+
+        var def = GameSnapshot.ParsePiece(piece, game.Variant.Pieces);
+        if (def is null || def is IRoyal)
         {
             await Clients.Caller.Error("Invalid placement piece.");
             return;
         }
 
-        await ApplyAction(new Move(-1, square, MoveFlags.Placement, pieceType));
+        await ApplyAction(new Move(-1, square, MoveFlags.Placement, def));
     }
 
     public async Task FinishSetup()

@@ -29,18 +29,18 @@ public static class San
         var capture = (move.Flags & MoveFlags.Capture) != 0;
         var target = Squares.Name(move.To);
 
-        if (piece.Type == PieceType.Pawn)
+        if (piece.Def?.SanLetter == '\0')
         {
             var body = capture
                 ? $"{(char)('a' + Squares.File(move.From))}x{target}"
                 : target;
-            return move.Promotion == PieceType.None
+            return move.Promotion is null
                 ? body
-                : body + "=" + Letter(move.Promotion);
+                : body + "=" + move.Promotion.SanLetter;
         }
 
         var marker = capture ? "x" : "";
-        return Letter(piece.Type) + Disambiguate(before, move, legalBefore, piece) + marker + target;
+        return piece.Def!.SanLetter + Disambiguate(before, move, legalBefore, piece) + marker + target;
     }
 
     /// <summary>
@@ -83,7 +83,7 @@ public static class San
                 continue;
 
             var candidate = before.Board[other.From];
-            if (candidate.Type != piece.Type || candidate.Color != piece.Color)
+            if (candidate.Def != piece.Def || candidate.Color != piece.Color)
                 continue;
 
             rival = true;
@@ -105,18 +105,5 @@ public static class San
     private static string FileLetter(int square)
     {
         return ((char)('a' + Squares.File(square))).ToString();
-    }
-
-    private static char Letter(PieceType type)
-    {
-        return type switch
-        {
-            PieceType.Knight => 'N',
-            PieceType.Bishop => 'B',
-            PieceType.Rook => 'R',
-            PieceType.Queen => 'Q',
-            PieceType.King => 'K',
-            _ => '?'
-        };
     }
 }

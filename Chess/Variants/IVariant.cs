@@ -26,6 +26,9 @@ public interface IVariant
     /// <summary>Builds the initial position when a game is created.</summary>
     IGameSetup Setup { get; }
 
+    /// <summary>The piece definitions this variant plays with — its board's alphabet.</summary>
+    PieceCatalog Pieces { get; }
+
     /// <summary>Generates piece movement; shared by every variant that uses standard movement rules.</summary>
     IPieceMovement Movement { get; }
 

@@ -8,6 +8,14 @@ public sealed class GameState
     private SquareChange[] _changes = new SquareChange[1024];
     private int _changeCount;
 
+    public GameState(PieceCatalog? pieces = null)
+    {
+        Pieces = pieces ?? StandardPieces.Catalog;
+    }
+
+    /// <summary>The catalog this position's pieces are written in.</summary>
+    public PieceCatalog Pieces { get; }
+
     public Board Board { get; } = new();
     public Color SideToMove { get; set; } = Color.White;
     public CastlingRights Castling { get; set; } = CastlingRights.None;
@@ -49,7 +57,7 @@ public sealed class GameState
 
     public GameState Clone()
     {
-        var clone = new GameState
+        var clone = new GameState(Pieces)
         {
             SideToMove = SideToMove,
             Castling = Castling,

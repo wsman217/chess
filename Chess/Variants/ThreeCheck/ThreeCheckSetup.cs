@@ -8,7 +8,7 @@ public sealed class ThreeCheckSetup : IGameSetup
 
     public void Apply(GameState state, Random rng)
     {
-        StandardSetup.Instance.Apply(state, rng);
+        FenSetup.Standard.Apply(state, rng);
         state.Ext = new ThreeCheckState();
     }
 }

@@ -122,32 +122,17 @@ public static class GameSnapshot
         return color == Color.White ? "white" : "black";
     }
 
-    public static string? PromotionName(PieceType type)
+    public static string? PromotionName(PieceDefinition? def)
     {
-        return type switch
-        {
-            PieceType.Pawn => "p",
-            PieceType.Knight => "n",
-            PieceType.Bishop => "b",
-            PieceType.Rook => "r",
-            PieceType.Queen => "q",
-            PieceType.King => "k",
-            _ => null
-        };
+        return def?.FenSymbol.ToString();
     }
 
-    public static PieceType ParsePieceType(string? symbol)
+    public static PieceDefinition? ParsePiece(string? symbol, PieceCatalog pieces)
     {
-        return symbol?.Trim().ToLowerInvariant() switch
-        {
-            "p" or "pawn" => PieceType.Pawn,
-            "n" or "knight" => PieceType.Knight,
-            "b" or "bishop" => PieceType.Bishop,
-            "r" or "rook" => PieceType.Rook,
-            "q" or "queen" => PieceType.Queen,
-            "k" or "king" => PieceType.King,
-            _ => PieceType.None
-        };
+        if (string.IsNullOrWhiteSpace(symbol))
+            return null;
+        symbol = symbol.Trim();
+        return symbol.Length == 1 ? pieces.FindBySymbol(symbol[0]) : null;
     }
 
     // During the setup phase each player sees their own half exactly as they arranged it,
@@ -157,7 +142,7 @@ public static class GameSnapshot
     private static string HiddenSetupFen(Game game, Color? viewer)
     {
         var actual = game.Engine.State;
-        var standard = new GameState();
+        var standard = new GameState(game.Variant.Pieces);
         game.Variant.Setup.Apply(standard, Random.Shared);
         if (viewer is { } mine)
             for (var square = 0; square < Squares.Count; square++)

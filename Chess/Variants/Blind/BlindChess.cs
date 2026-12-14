@@ -1,5 +1,7 @@
 namespace Chess.Variants;
 
+using Engine;
+
 public sealed class BlindChess : IVariant
 {
     public static BlindChess Instance { get; } = new();
@@ -10,6 +12,7 @@ public sealed class BlindChess : IVariant
 
     public bool RequiresSetup => true;
     public IGameSetup Setup => BlindSetup.Instance;
+    public PieceCatalog Pieces => StandardPieces.Catalog;
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality => new KingSafetyLegality();
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;

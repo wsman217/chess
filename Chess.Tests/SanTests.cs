@@ -59,8 +59,8 @@ public class SanTests
 
         Assert.Equal("O-O", script.Last);
         var board = script.Engine.State.Board;
-        Assert.Equal(PieceType.King, board[Squares.FromName("g1")].Type);
-        Assert.Equal(PieceType.Rook, board[Squares.FromName("f1")].Type);
+        Assert.Equal(StandardPieces.King, board[Squares.FromName("g1")].Def);
+        Assert.Equal(StandardPieces.Rook, board[Squares.FromName("f1")].Def);
         Assert.True(board[Squares.FromName("h1")].IsEmpty);
     }
 
@@ -138,7 +138,9 @@ public class SanTests
         }
 
         public Script(string fen, IVariant? variant = null)
-            : this(new GameEngine(variant ?? StandardChess.Instance, Fen.Parse(fen)))
+            : this(new GameEngine(
+                variant ?? StandardChess.Instance,
+                Fen.Parse(fen, (variant ?? StandardChess.Instance).Pieces)))
         {
         }
 
@@ -154,19 +156,19 @@ public class SanTests
         public Script Move(string from, string to)
         {
             var toName = to;
-            var promotion = PieceType.None;
+            PieceDefinition? promotion = null;
             var eq = to.IndexOf('=');
             if (eq >= 0)
             {
                 toName = to[..eq];
                 promotion = to[eq + 1] switch
                 {
-                    'Q' => PieceType.Queen,
-                    'R' => PieceType.Rook,
-                    'B' => PieceType.Bishop,
-                    'N' => PieceType.Knight,
-                    'K' => PieceType.King,
-                    _ => PieceType.None
+                    'Q' => StandardPieces.Queen,
+                    'R' => StandardPieces.Rook,
+                    'B' => StandardPieces.Bishop,
+                    'N' => StandardPieces.Knight,
+                    'K' => StandardPieces.King,
+                    _ => null
                 };
             }
 

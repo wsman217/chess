@@ -10,7 +10,8 @@ public sealed class KingOfTheHill : IVariant
     public string Name => "King of the Hill";
     public string Description => "Reach the center with your king to win.";
     public bool RequiresSetup => false;
-    public IGameSetup Setup => StandardSetup.Instance;
+    public IGameSetup Setup => FenSetup.Standard;
+    public PieceCatalog Pieces => StandardPieces.Catalog;
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality { get; } = new KingSafetyLegality();
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;

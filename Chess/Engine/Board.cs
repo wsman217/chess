@@ -19,10 +19,10 @@ public sealed class Board
     public void SetPiece(int square, Piece piece)
     {
         var previous = _squares[square];
-        if (previous.Type == PieceType.King && _kingSquares[(int)previous.Color] == square)
+        if (previous.Def is IRoyal && _kingSquares[(int)previous.Color] == square)
             _kingSquares[(int)previous.Color] = -1;
         _squares[square] = piece;
-        if (piece.Type == PieceType.King)
+        if (piece.Def is IRoyal)
             _kingSquares[(int)piece.Color] = square;
     }
 
@@ -57,7 +57,7 @@ public sealed class Board
         for (var square = 0; square < Squares.Count; square++)
         {
             var piece = _squares[square];
-            if (piece.Type == PieceType.King && piece.Color == color)
+            if (piece.Def is IRoyal && piece.Color == color)
             {
                 _kingSquares[(int)color] = square;
                 return square;

@@ -13,19 +13,19 @@ public sealed class Chess960Setup : IGameSetup
         var rookFiles = new List<int>();
         for (var file = 0; file < 8; file++)
         {
-            var type = backRank[file];
-            state.Board.SetPiece(Squares.Make(file, 0), new Piece(Color.White, type));
-            state.Board.SetPiece(Squares.Make(file, 7), new Piece(Color.Black, type));
-            if (type == PieceType.King)
+            var def = backRank[file];
+            state.Board.SetPiece(Squares.Make(file, 0), new Piece(Color.White, def));
+            state.Board.SetPiece(Squares.Make(file, 7), new Piece(Color.Black, def));
+            if (def is IRoyal)
                 kingFile = file;
-            else if (type == PieceType.Rook)
+            else if (def is ICastlingPartner)
                 rookFiles.Add(file);
         }
 
         for (var file = 0; file < 8; file++)
         {
-            state.Board.SetPiece(Squares.Make(file, 1), new Piece(Color.White, PieceType.Pawn));
-            state.Board.SetPiece(Squares.Make(file, 6), new Piece(Color.Black, PieceType.Pawn));
+            state.Board.SetPiece(Squares.Make(file, 1), new Piece(Color.White, StandardPieces.Pawn));
+            state.Board.SetPiece(Squares.Make(file, 6), new Piece(Color.Black, StandardPieces.Pawn));
         }
 
         var rookLeft = Math.Min(rookFiles[0], rookFiles[1]);
@@ -40,34 +40,34 @@ public sealed class Chess960Setup : IGameSetup
             Squares.Make(rookLeft, 7));
     }
 
-    private static PieceType[] GenerateBackRank(Random rng)
+    private static PieceDefinition[] GenerateBackRank(Random rng)
     {
-        var backRank = new PieceType[8];
+        var backRank = new PieceDefinition[8];
         var remaining = new List<int> { 0, 1, 2, 3, 4, 5, 6, 7 };
         var evenSquares = new List<int> { 0, 2, 4, 6 };
         var oddSquares = new List<int> { 1, 3, 5, 7 };
         var firstBishop = evenSquares[rng.Next(evenSquares.Count)];
         var secondBishop = oddSquares[rng.Next(oddSquares.Count)];
-        backRank[firstBishop] = PieceType.Bishop;
-        backRank[secondBishop] = PieceType.Bishop;
+        backRank[firstBishop] = StandardPieces.Bishop;
+        backRank[secondBishop] = StandardPieces.Bishop;
         remaining.Remove(firstBishop);
         remaining.Remove(secondBishop);
 
         var queenSquare = remaining[rng.Next(remaining.Count)];
-        backRank[queenSquare] = PieceType.Queen;
+        backRank[queenSquare] = StandardPieces.Queen;
         remaining.Remove(queenSquare);
 
         var knights = PickTwo(rng, remaining);
         foreach (var knight in knights)
         {
-            backRank[knight] = PieceType.Knight;
+            backRank[knight] = StandardPieces.Knight;
             remaining.Remove(knight);
         }
 
         remaining.Sort();
-        backRank[remaining[0]] = PieceType.Rook;
-        backRank[remaining[1]] = PieceType.King;
-        backRank[remaining[2]] = PieceType.Rook;
+        backRank[remaining[0]] = StandardPieces.Rook;
+        backRank[remaining[1]] = StandardPieces.King;
+        backRank[remaining[2]] = StandardPieces.Rook;
         return backRank;
     }
 

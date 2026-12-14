@@ -9,7 +9,7 @@ public sealed class KingSafetyLegality : IMoveLegality
         var kingSquare = state.Board.KingSquare(color);
         if (kingSquare < 0)
             return true;
-        return AttackDetector.IsAttacked(state.Board, kingSquare, color.Opposite());
+        return AttackDetector.IsAttacked(state, kingSquare, color.Opposite());
     }
 
     public bool IsLegalAfterMove(GameState state, Color mover)

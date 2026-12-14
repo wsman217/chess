@@ -624,6 +624,8 @@ export const SVG_PIECE_MAP: Record<Color, Record<string, ForwardRefExoticCompone
         b: WhiteBishop,
         n: WhiteKnight,
         p: WhitePawn,
+        a: WhiteRook,
+        s: WhiteQueen,
     },
     black: {
         k: BlackKing,
@@ -632,5 +634,7 @@ export const SVG_PIECE_MAP: Record<Color, Record<string, ForwardRefExoticCompone
         b: BlackBishop,
         n: BlackKnight,
         p: BlackPawn,
+        a: BlackRook,
+        s: BlackQueen,
     },
 };

@@ -57,7 +57,7 @@ export function applyMoveForDisplay(
       if (
         candidate &&
         candidate !== "fog" &&
-        candidate.kind === "rook" &&
+        (candidate.kind === "rook" || candidate.kind === "a") &&
         candidate.color === piece.color &&
         (kingSide ? file > kingFile : file < kingFile)
       ) {
