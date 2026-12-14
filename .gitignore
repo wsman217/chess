@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+out/
+TestResults/
+*.user
+*.suo
+
+# Node
+node_modules/
+dist/
+tsconfig.tsbuildinfo
+*.local
+
+# IDE
+.idea/
+.vs/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
