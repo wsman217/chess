@@ -24,11 +24,11 @@ public interface IVariant
     bool RequiresSetup { get; }
 
     /// <summary>
-    /// True when a player must empty their tray — place every piece of their army —
-    /// before finishing setup; false when only the king has to be on the board and
-    /// pieces may stay in the tray. Ignored by variants whose setup has no tray.
+    /// Rules for the setup phase — how each seat arranges its army, what its
+    /// tray holds, what a viewer may see while arranging, and when setup may
+    /// finish. Variants that never rearrange keep the default no-op rules.
     /// </summary>
-    bool RequiresFullPlacement => false;
+    ISetupRules SetupRules => NoSetupRules.Instance;
 
     /// <summary>Builds the initial position when a game is created.</summary>
     IGameSetup Setup { get; }

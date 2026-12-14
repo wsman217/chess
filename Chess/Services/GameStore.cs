@@ -59,6 +59,11 @@ public sealed class GameStore
         if (variant == null)
             return null;
 
+        return Create(variant);
+    }
+
+    public Game Create(IVariant variant)
+    {
         lock (_gate)
         {
             string id;

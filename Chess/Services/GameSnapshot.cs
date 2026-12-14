@@ -31,7 +31,7 @@ public static class GameSnapshot
         IReadOnlyList<Move> legal;
         if (setupPhase)
             legal = viewerSeat is { } mine
-                ? PlacementSetupMoves.Generate(state, mine)
+                ? game.Variant.SetupRules.Generate(state, mine)
                 : [];
         else if (game.Status == GameStatus.Ended ||
                  !MaySeeMoves(view, viewerSeat, state.SideToMove))
@@ -60,15 +60,13 @@ public static class GameSnapshot
             ? state.Board.KingSquare(state.SideToMove)
             : -1;
 
-        var placement = state.Ext as PlacementState;
-        var setupActive = placement != null && !placement.SetupComplete;
         var checks = state.Ext as ThreeCheckState;
-        var setupDone = !setupActive ||
+        var setupDone = !setupPhase ||
                         (viewerSeat is { } self && SeatSetupDone(game, self));
-        var opponentDone = !setupActive ||
+        var opponentDone = !setupPhase ||
                            (viewerSeat is { } viewer && SeatSetupDone(game, viewer.Opposite()));
         var tray = setupPhase && viewerSeat is { } trayHolder
-            ? TraySymbols(state, trayHolder)
+            ? TraySymbols(game.Variant.SetupRules, state, trayHolder)
             : null;
 
         // A check marker would otherwise point straight at a king the viewer
@@ -150,15 +148,15 @@ public static class GameSnapshot
         game.Variant.Setup.Apply(standard, Random.Shared);
         if (viewer is { } mine)
             for (var square = 0; square < Squares.Count; square++)
-                if (PlacementSetupMoves.InOwnHalf(mine, square))
+                if (game.Variant.SetupRules.RevealsSquare(mine, square))
                     standard.Board.SetPiece(square, actual.Board[square]);
 
         return Fen.Generate(standard);
     }
 
-    private static List<string>? TraySymbols(GameState state, Color seat)
+    private static List<string>? TraySymbols(ISetupRules rules, GameState state, Color seat)
     {
-        var tray = PlacementSetupMoves.TrayOf(state, seat);
+        var tray = rules.Tray(state, seat);
         if (tray == null)
             return null;
         var symbols = new List<string>(tray.Count);

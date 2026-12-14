@@ -155,7 +155,7 @@ public sealed class GameHub : Hub<IGameClient>
 
             var reason = game.Status != GameStatus.Setup || seat == null
                 ? "Setup cannot be finished now."
-                : NotReadyReason(game, seat.Value);
+                : game.Variant.SetupRules.NotReadyReason(game.Engine.State, seat.Value);
             if (reason != null)
             {
                 rejectReason = reason;
@@ -169,8 +169,7 @@ public sealed class GameHub : Hub<IGameClient>
 
                 if (game.WhiteSetupDone && game.BlackSetupDone)
                 {
-                    if (game.Engine.State.Ext is PlacementState placement)
-                        placement.SetupComplete = true;
+                    game.Variant.SetupRules.OnSetupComplete(game.Engine.State);
                     game.Status = GameStatus.Active;
                 }
 
@@ -418,7 +417,7 @@ public sealed class GameHub : Hub<IGameClient>
 
             if (game.Status == GameStatus.Setup)
             {
-                if (seat == null || !TryApplySetupMove(game, seat.Value, move))
+                if (seat == null || !game.Variant.SetupRules.TryApply(game.Engine.State, seat.Value, move))
                 {
                     rejected = true;
                 }
@@ -470,44 +469,6 @@ public sealed class GameHub : Hub<IGameClient>
             await Clients.Client(blackConnection).GameUpdated(blackDto);
         if (ended != null)
             await SendGameEnded(game, ended);
-    }
-
-    // A tray variant is ready when nothing left in the tray would block play:
-    // the variant may demand the whole army, but the king is required either
-    // way — a seat with its royal still in the tray cannot make a first move.
-    private static string? NotReadyReason(Game game, Color seat)
-    {
-        var tray = PlacementSetupMoves.TrayOf(game.Engine.State, seat);
-        if (tray == null)
-            return null;
-        if (game.Variant.RequiresFullPlacement && tray.Count > 0)
-            return "Place all your pieces before finishing setup.";
-        if (tray.Any(def => def is IRoyal))
-            return "Place your king before finishing setup.";
-        return null;
-    }
-
-    private static bool TryApplySetupMove(Game game, Color seat, Move move)
-    {
-        var state = game.Engine.State;
-        if (move.IsPlacement)
-        {
-            return move.From < 0
-                ? move.Promotion is { } def && PlacementSetupMoves.TryPlace(state, seat, move.To, def)
-                : PlacementSetupMoves.TryReturn(state, seat, move.From);
-        }
-
-        foreach (var candidate in PlacementSetupMoves.Generate(state, seat))
-        {
-            if (!candidate.SameAction(move))
-                continue;
-            var piece = state.Board[move.From];
-            state.RecordSet(move.From, Piece.Empty);
-            state.RecordSet(move.To, piece);
-            return true;
-        }
-
-        return false;
     }
 
     private Game? RequireGame(out string? error)
