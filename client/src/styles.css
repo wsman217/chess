@@ -133,6 +133,58 @@ code {
   text-align: center;
 }
 
+.board-banners {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.board-banner {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.board-banner-error {
+  background: rgba(181, 83, 76, 0.92);
+  border: 1px solid rgba(232, 165, 161, 0.55);
+  color: #fdeceb;
+}
+
+.board-banner-notice {
+  background: rgba(70, 92, 56, 0.94);
+  border: 1px solid rgba(194, 220, 176, 0.5);
+  color: #e7f2df;
+}
+
+.board-banner-dismiss {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0 0.1rem;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.board-banner-dismiss:hover {
+  opacity: 1;
+}
+
 .home {
   max-width: 640px;
   margin: 0 auto;
@@ -202,12 +254,26 @@ code {
   padding: 1rem 1.5rem 3rem;
 }
 
+.game-layout {
+  display: flex;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.game-topbar-wrap {
+  position: relative;
+  flex: 0 0 100%;
+  width: min(72vh, 92vw, 640px);
+  max-width: 100%;
+}
+
 .game-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.75rem;
+  min-height: 2.5rem;
 }
 
 .topbar-note {
@@ -215,20 +281,15 @@ code {
   font-size: 0.9rem;
 }
 
-.game-layout {
-  display: flex;
-  gap: 1.5rem;
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-
 .board-wrap {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  position: relative;
+  width: min(72vh, 92vw, 640px);
 }
 
 .board {
   position: relative;
-  width: min(72vh, 92vw, 640px);
+  width: 100%;
   aspect-ratio: 1;
   border: 3px solid #4a4a56;
   border-radius: 4px;
@@ -671,7 +732,7 @@ code {
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
     padding-bottom: 1rem;
   }
 
@@ -687,12 +748,18 @@ code {
     gap: 1rem;
   }
 
-  .board-wrap {
+  .game-topbar-wrap {
+    width: var(--board-size);
     flex: 0 0 auto;
   }
 
-  .board {
+  .board-wrap {
+    flex: 0 0 auto;
     width: var(--board-size);
+  }
+
+  .board {
+    width: 100%;
   }
 
   .panel {
@@ -727,8 +794,22 @@ code {
     --board-size: min(45vw, calc(100vh - 6rem));
     --board-size: min(45vw, calc(100dvh - 6rem));
     flex-direction: row;
-    align-items: stretch;
+    flex-wrap: wrap;
+    align-items: flex-start;
     justify-content: center;
+  }
+
+  .game-topbar-wrap {
+    width: var(--board-size);
+    flex-basis: 100%;
+  }
+
+  .board-wrap {
+    width: var(--board-size);
+  }
+
+  .board {
+    width: 100%;
   }
 
   .panel {

@@ -307,24 +307,37 @@ export default function GamePage({ gameId, onLeave }: GamePageProps) {
 
   return (
     <div className="game">
-      <div className="game-topbar">
-        <button className="btn btn-ghost" onClick={onLeave}>
-          ← Lobby
-        </button>
-        <span className="topbar-note">
-          Share <code>/g/{game.id}</code> to invite
-        </span>
-      </div>
-
-      {connectionLost && (
-        <div className="error-banner">
-          Connection lost. Reload the page to rejoin.
-        </div>
-      )}
-      {notice && <div className="notice-banner">{notice}</div>}
-
       <div className="game-layout">
+        <div className="game-topbar-wrap">
+          <div className="game-topbar">
+            <button className="btn btn-ghost" onClick={onLeave}>
+              ← Lobby
+            </button>
+          </div>
+        </div>
         <div className="board-wrap">
+          {(connectionLost || notice) && (
+              <div className="board-banners" aria-live="polite">
+                {connectionLost && (
+                    <div className="board-banner board-banner-error" role="alert">
+                      <span>Connection lost. Reload the page to rejoin.</span>
+                    </div>
+                )}
+                {notice && (
+                    <div className="board-banner board-banner-notice">
+                      <span>{notice}</span>
+                      <button
+                          type="button"
+                          className="board-banner-dismiss"
+                          onClick={() => setNotice(null)}
+                          aria-label="Dismiss notice"
+                      >
+                        ×
+                      </button>
+                    </div>
+                )}
+              </div>
+          )}
           <Board
             board={displayBoard}
             orientation={orientation}
