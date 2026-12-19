@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.Antichess;
 
 public sealed class AntichessEndCondition : IEndCondition
 {
@@ -14,21 +14,25 @@ public sealed class AntichessEndCondition : IEndCondition
         for (var square = 0; square < Squares.Count; square++)
         {
             var piece = state.Board[square];
-            if (!piece.IsEmpty && piece.Color == state.SideToMove)
+            if (piece.IsEmpty || piece.Color != state.SideToMove)
             {
-                hasPieces = true;
-                break;
+                continue;
             }
+            hasPieces = true;
+            break;
         }
 
         if (!hasPieces)
+        {
             return GameResult.Win(state.SideToMove, GameResultReason.NoPieces);
+        }
 
         var moves = legalMoves();
         if (moves.Count == 0)
+        {
             return GameResult.Win(state.SideToMove, GameResultReason.Stalemate);
-        if (state.HalfmoveClock >= 100)
-            return GameResult.Draw(GameResultReason.FiftyMove);
-        return null;
+        }
+
+        return state.HalfMoveClock >= 100 ? GameResult.Draw(GameResultReason.FiftyMove) : null;
     }
 }

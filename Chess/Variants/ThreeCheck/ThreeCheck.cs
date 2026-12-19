@@ -1,6 +1,7 @@
-namespace Chess.Variants;
+using Chess.Engine;
+using Chess.Engine.Pieces;
 
-using Engine;
+namespace Chess.Variants.ThreeCheck;
 
 public sealed class ThreeCheck : IVariant
 {
@@ -10,11 +11,15 @@ public sealed class ThreeCheck : IVariant
     public string Name => "Three-Check";
     public string Description => "Give three checks to win.";
     public bool RequiresSetup => false;
+    
     public IGameSetup Setup => ThreeCheckSetup.Instance;
+    
     public PieceCatalog Pieces => StandardPieces.Catalog;
+    
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality { get; } = new KingSafetyLegality();
-    public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
     public IEndCondition EndCondition { get; } = new ThreeCheckEndCondition();
+    public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
+    
     public IGamePhase Phase => InactivePhase.Instance;
 }

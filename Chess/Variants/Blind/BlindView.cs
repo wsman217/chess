@@ -1,6 +1,7 @@
 using Chess.Engine;
+using Chess.Variants.Fog;
 
-namespace Chess.Variants;
+namespace Chess.Variants.Blind;
 
 public sealed class BlindView : IBoardView
 {
@@ -17,7 +18,7 @@ public sealed class BlindView : IBoardView
     {
         var enPassant = EnPassant(state, viewer) < 0 ? "-" : null;
         return viewer is not { } seat
-            ? Fen.Generate(state, _ => viewer == Color.White ? 'P' : 'p', null, enPassant)
+            ? Fen.Generate(state, _ => '?', null, enPassant)
             : Fen.Generate(state, square => Symbol(state, seat, square), null, enPassant);
     }
 
@@ -32,9 +33,9 @@ public sealed class BlindView : IBoardView
         {
             return new List<HistoryEntry>();
         }
-        
+
         var own = new List<HistoryEntry>(history.Count);
-        own.AddRange(history.Where((_, i) => i % 2 == 0 == (seat == Color.White)));
+        own.AddRange(history.Where((_, i) => i % 2 == 0 == (seat.IsWhite())));
 
         return own;
     }
@@ -43,15 +44,15 @@ public sealed class BlindView : IBoardView
     {
         return true;
     }
-    
-    private char Symbol(GameState state, Color viewer, int square)
+
+    private static char Symbol(GameState state, Color viewer, int square)
     {
         var piece = state.Board[square];
         if (piece.IsEmpty)
         {
             return '\0';
         }
-        
+
         return !Visibility.IsOwnPiece(state, viewer, square) ? viewer != Color.White ? 'P' : 'p' : Fen.SymbolOf(piece);
     }
 }

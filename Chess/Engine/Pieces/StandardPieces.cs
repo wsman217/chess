@@ -1,4 +1,4 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>
 /// The six standard piece definitions and the catalog they form. Field order

@@ -1,11 +1,11 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.Fog;
 
 /// <summary>
 /// Board view for fog of war. A square is visible exactly when it holds a
-/// piece of the viewer's colour or is attacked by one: sliders reveal the
-/// squares along their line up to and including the first blocker, while
+/// piece of the viewer's color or is attacked by one: sliders reveal the
+/// squares along their line-up to and including the first blocker, while
 /// knights, kings and pawns reveal their own square plus what they attack.
 /// Invisible squares are masked outright, castling rights are dropped because
 /// they would name unseen squares, en passant is hidden while the pawn that
@@ -37,7 +37,7 @@ public sealed class FogView : IBoardView
         var target = state.EnPassantSquare;
         if (target < 0 || viewer is not { } seat)
             return -1;
-        var pusher = state.SideToMove == Color.White ? target - 8 : target + 8;
+        var pusher = state.SideToMove.IsWhite() ? target - 8 : target + 8;
         return Visibility.CanSee(state, seat, pusher) ? target : -1;
     }
 
@@ -47,7 +47,7 @@ public sealed class FogView : IBoardView
             return new List<HistoryEntry>();
 
         var own = new List<HistoryEntry>(history.Count);
-        own.AddRange(history.Where((_, i) => i % 2 == 0 == (seat == Color.White)));
+        own.AddRange(history.Where((_, i) => i % 2 == 0 == (seat.IsWhite())));
 
         return own;
     }

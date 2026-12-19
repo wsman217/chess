@@ -1,10 +1,12 @@
+using Chess.Engine.Pieces;
+using Chess.Variants.PlacementChess;
+
 namespace Chess.Tests;
 
-using Chess.Engine;
-using Chess.Hubs;
-using Chess.Models;
-using Chess.Services;
-using Chess.Variants;
+using Engine;
+using Hubs;
+using Services;
+using Variants;
 
 public class SetupPlugInTests
 {
@@ -39,7 +41,7 @@ public class SetupPlugInTests
             return _dealt.Contains(seat) ? null : "Deal your king first.";
         }
 
-        public IReadOnlyList<PieceDefinition>? Tray(GameState state, Color seat)
+        public IReadOnlyList<PieceDefinition> Tray(GameState state, Color seat)
         {
             return _dealt.Contains(seat) ? [] : [state.Pieces.FindBySymbol('k')!];
         }
@@ -56,7 +58,7 @@ public class SetupPlugInTests
 
         private static int Home(Color seat)
         {
-            return seat == Color.White ? Squares.FromName("e1") : Squares.FromName("e8");
+            return seat.IsWhite() ? Squares.FromName("e1") : Squares.FromName("e8");
         }
     }
 
@@ -79,9 +81,9 @@ public class SetupPlugInTests
     private sealed class PlugInFixture
     {
         public GameStore Store { get; } = new();
-        public Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
+        private Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
 
-        public (GameHub hub, RecordingClient client) Join(string connectionId, Game game)
+        public (GameHub hub, RecordingClient client) Join(string connectionId)
         {
             var client = new RecordingClient();
             Registry[connectionId] = client;
@@ -103,9 +105,9 @@ public class SetupPlugInTests
         var rules = (PlugInSetupRules)variant.SetupRules;
         var game = fx.Store.Create(variant);
 
-        var (whiteHub, white) = fx.Join("w", game);
+        var (whiteHub, white) = fx.Join("w");
         await whiteHub.JoinGame(game.Id);
-        var (blackHub, black) = fx.Join("b", game);
+        var (blackHub, black) = fx.Join("b");
         await blackHub.JoinGame(game.Id);
 
         Assert.Equal("setup", white.LastUpdated!.Status);

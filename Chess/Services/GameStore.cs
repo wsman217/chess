@@ -1,3 +1,5 @@
+using Chess.Models;
+
 namespace Chess.Services;
 
 using Engine;
@@ -11,58 +13,21 @@ public enum GameStatus
     Ended
 }
 
-public sealed class Game
-{
-    public string Id { get; }
-    public IVariant Variant { get; }
-    public GameEngine Engine { get; }
-    public object Sync { get; } = new();
-    public GameStatus Status { get; set; }
-    public string? WhiteConnection { get; set; }
-    public string? BlackConnection { get; set; }
-    public Color? DrawOfferedBy { get; set; }
-    public GameResult? Result { get; set; }
-    public bool WhiteSetupDone { get; set; }
-    public bool BlackSetupDone { get; set; }
-    public List<HistoryEntry> History { get; } = new();
-
-    public Game(string id, IVariant variant, GameEngine engine)
-    {
-        Id = id;
-        Variant = variant;
-        Engine = engine;
-    }
-
-    public Color? SeatOf(string? connectionId)
-    {
-        if (connectionId == null)
-            return null;
-        if (WhiteConnection == connectionId)
-            return Color.White;
-        if (BlackConnection == connectionId)
-            return Color.Black;
-        return null;
-    }
-}
-
 public sealed class GameStore
 {
     private const string IdAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    private readonly Dictionary<string, Game> _games = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GameStoreDto> _games = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _connections = new(StringComparer.Ordinal);
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
 
-    public Game? Create(string variantId)
+    public GameStoreDto? Create(string variantId)
     {
         var variant = VariantRegistry.Find(variantId);
-        if (variant == null)
-            return null;
-
-        return Create(variant);
+        return variant == null ? null : Create(variant);
     }
 
-    public Game Create(IVariant variant)
+    public GameStoreDto Create(IVariant variant)
     {
         lock (_gate)
         {
@@ -72,13 +37,13 @@ public sealed class GameStore
                 id = NewId();
             } while (_games.ContainsKey(id));
 
-            var game = new Game(id, variant, GameEngine.Create(variant));
+            var game = new GameStoreDto(id, variant, GameEngine.Create(variant));
             _games[id] = game;
             return game;
         }
     }
 
-    public Game? Find(string id)
+    public GameStoreDto? Find(string id)
     {
         lock (_gate)
         {
@@ -94,24 +59,26 @@ public sealed class GameStore
         }
     }
 
-    public Game? ForConnection(string connectionId)
+    public GameStoreDto? ForConnection(string connectionId)
     {
         lock (_gate)
         {
-            if (!_connections.TryGetValue(connectionId, out var gameId))
-                return null;
-            return _games.GetValueOrDefault(gameId);
+            return !_connections.TryGetValue(connectionId, out var gameId) ? null : _games.GetValueOrDefault(gameId);
         }
     }
 
-    public List<Game> GamesWithSeat(string connectionId)
+    public List<GameStoreDto> GamesWithSeat(string connectionId)
     {
         lock (_gate)
         {
-            var result = new List<Game>();
+            var result = new List<GameStoreDto>();
             foreach (var game in _games.Values)
+            {
                 if (game.SeatOf(connectionId) != null)
+                {
                     result.Add(game);
+                }
+            }
 
             return result;
         }
@@ -129,7 +96,9 @@ public sealed class GameStore
     {
         Span<char> buffer = stackalloc char[6];
         for (var i = 0; i < buffer.Length; i++)
+        {
             buffer[i] = IdAlphabet[Random.Shared.Next(IdAlphabet.Length)];
+        }
         return new string(buffer);
     }
 }

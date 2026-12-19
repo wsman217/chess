@@ -1,4 +1,4 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>
 /// The rook: unlimited movement along ranks and files, and the piece that may
@@ -6,7 +6,7 @@ namespace Chess.Engine;
 /// </summary>
 public sealed class RookDefinition : PieceDefinition, ICastlingPartner
 {
-    private static readonly int[] Directions = { 1, -1, 8, -8 };
+    private static readonly int[] Directions = [1, -1, 8, -8];
 
     /// <inheritdoc />
     public override char FenSymbol => 'r';

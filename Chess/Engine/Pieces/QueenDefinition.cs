@@ -1,10 +1,10 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>The queen: unlimited movement along ranks, files and diagonals.</summary>
 public sealed class QueenDefinition : PieceDefinition
 {
-    private static readonly int[] DiagonalDirections = { 7, -7, 9, -9 };
-    private static readonly int[] StraightDirections = { 1, -1, 8, -8 };
+    private static readonly int[] DiagonalDirections = [7, -7, 9, -9];
+    private static readonly int[] StraightDirections = [1, -1, 8, -8];
 
     /// <inheritdoc />
     public override char FenSymbol => 'q';
@@ -23,6 +23,6 @@ public sealed class QueenDefinition : PieceDefinition
     public override bool AttacksSquare(Board board, int target, Color byColor)
     {
         return SlideAttacks(board, target, byColor, DiagonalDirections)
-            || SlideAttacks(board, target, byColor, StraightDirections);
+               || SlideAttacks(board, target, byColor, StraightDirections);
     }
 }

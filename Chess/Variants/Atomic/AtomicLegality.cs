@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.Atomic;
 
 public sealed class AtomicLegality : IMoveLegality
 {
@@ -8,18 +8,23 @@ public sealed class AtomicLegality : IMoveLegality
     {
         var kingSquare = state.Board.KingSquare(color);
         if (kingSquare < 0)
+        {
             return true;
-        if (IsThreatImmune(state.Board, kingSquare, color.Opposite()))
-            return false;
-        return AttackDetector.IsAttacked(state, kingSquare, color.Opposite());
+        }
+        return !IsThreatImmune(state.Board, kingSquare, color.Opposite()) 
+               && AttackDetector.IsAttacked(state, kingSquare, color.Opposite());
     }
 
     public bool IsLegalAfterMove(GameState state, Color mover)
     {
         if (state.Board.KingSquare(mover) < 0)
+        {
             return false;
+        }
         if (state.Board.KingSquare(mover.Opposite()) < 0)
+        {
             return true;
+        }
         return !IsInCheck(state, mover);
     }
 
@@ -33,9 +38,6 @@ public sealed class AtomicLegality : IMoveLegality
                AttackDetector.IsAttacked(state, square, byColor);
     }
 
-    // In atomic a piece standing next to the enemy king cannot deliver check: capturing it
-    // would explode the enemy king too, so the attack is mutually suicidal and simply does
-    // not count. This is why kings may stand on adjacent squares in this variant.
     private static bool IsThreatImmune(Board board, int square, Color byColor)
     {
         var enemyKing = board.KingSquare(byColor);

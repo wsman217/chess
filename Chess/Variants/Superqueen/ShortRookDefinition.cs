@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.Superqueen;
 
 /// <summary>
 /// The short rook: a rook that may travel at most four squares per move —

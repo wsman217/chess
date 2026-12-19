@@ -1,25 +1,5 @@
 namespace Chess.Models;
 
-public sealed record CreateGameRequest(string Variant);
-
-public sealed record CreateGameResponse(string Id, string Variant, string VariantName);
-
-public sealed record VariantDto(string Id, string Name, string Description);
-
-public record MoveDto(int From, int To, string? Promotion, int Flags);
-
-public sealed record HistoryMoveDto(
-    int From,
-    int To,
-    string? Promotion,
-    int Flags,
-    string San,
-    int Number,
-    string Side)
-    : MoveDto(From, To, Promotion, Flags);
-
-public sealed record ResultDto(string? Winner, string Reason);
-
 public sealed class GameDto
 {
     public required string Id { get; init; }
@@ -40,8 +20,8 @@ public sealed class GameDto
     public bool SetupDone { get; init; }
     public bool OpponentSetupDone { get; init; }
 
-    /// <summary>Unplaced pieces of the viewer's tray during setup, or null when the setup has no tray.</summary>
     public List<string>? Tray { get; init; }
+
     public int WhiteChecks { get; init; }
     public int BlackChecks { get; init; }
 }

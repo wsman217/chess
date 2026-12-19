@@ -5,9 +5,7 @@ using Engine;
 /// <summary>
 /// Governs a variant's setup phase: which arrangement actions each seat may
 /// take, which pieces still wait in its tray, what a viewer may see while
-/// arranging, and when setup may finish. Attached to <see cref="IVariant"/> so
-/// the hub and snapshot drive setup through this contract alone — a new
-/// arrangement style only has to implement it.
+/// arranging, and when setup may finish.
 /// </summary>
 public interface ISetupRules
 {

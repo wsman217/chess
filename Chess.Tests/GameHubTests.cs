@@ -1,10 +1,10 @@
 namespace Chess.Tests;
 
 using System.Security.Claims;
-using Chess.Engine;
-using Chess.Hubs;
-using Chess.Models;
-using Chess.Services;
+using Engine;
+using Hubs;
+using Models;
+using Services;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 
@@ -58,16 +58,11 @@ public sealed class RecordingClient : IGameClient
     }
 }
 
-public sealed class FakeHubContext : HubCallerContext
+public sealed class FakeHubContext(string connectionId) : HubCallerContext
 {
     private readonly Dictionary<object, object?> _items = new();
 
-    public FakeHubContext(string connectionId)
-    {
-        ConnectionId = connectionId;
-    }
-
-    public override string ConnectionId { get; }
+    public override string ConnectionId { get; } = connectionId;
     public override string? UserIdentifier => null;
     public override ClaimsPrincipal User => new();
     public override IDictionary<object, object?> Items => _items;
@@ -79,22 +74,16 @@ public sealed class FakeHubContext : HubCallerContext
     }
 }
 
-public sealed class FakeClients<T> : IHubCallerClients<T> where T : class
+public sealed class FakeClients<T>(Dictionary<string, T> registry) : IHubCallerClients<T>
+    where T : class
 {
-    private readonly Dictionary<string, T> _registry;
-
-    public FakeClients(Dictionary<string, T> registry)
-    {
-        _registry = registry;
-    }
-
-    public T Caller { get; set; } = null!;
+    public T Caller { get; init; } = null!;
 
     public T All => throw new NotSupportedException();
     public T AllExcept(IReadOnlyList<string> excludedConnectionIds) => throw new NotSupportedException();
     public T Others => throw new NotSupportedException();
 
-    public T Client(string connectionId) => _registry[connectionId];
+    public T Client(string connectionId) => registry[connectionId];
 
     public T Clients(IReadOnlyList<string> connectionIds) => throw new NotSupportedException();
     public T Group(string groupName) => throw new NotSupportedException();
@@ -112,7 +101,7 @@ public class GameHubTests
     private sealed class HubFixture
     {
         public GameStore Store { get; } = new();
-        public Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
+        private Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
 
         public (GameHub hub, RecordingClient client) Join(string connectionId, string gameId)
         {
@@ -151,7 +140,7 @@ public class GameHubTests
         Assert.Contains("OpponentJoined", whiteClient.Events);
         Assert.True(whiteClient.LastUpdated!.BlackPresent);
         Assert.Equal(20, blackDto.LegalMoves.Count);
-        Assert.Equal(Fen.StartPosition, blackDto.Fen);
+        Assert.Equal(Fen.StandardPosition, blackDto.Fen);
     }
 
     [Fact]

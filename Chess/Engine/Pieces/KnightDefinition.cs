@@ -1,9 +1,9 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>The knight: an L-shaped jump over any occupancy.</summary>
 public sealed class KnightDefinition : PieceDefinition
 {
-    private static readonly int[] Offsets = { 6, 15, 17, 10, -6, -15, -17, -10 };
+    private static readonly int[] Offsets = [6, 15, 17, 10, -6, -15, -17, -10];
 
     /// <inheritdoc />
     public override char FenSymbol => 'n';

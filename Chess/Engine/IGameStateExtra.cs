@@ -7,10 +7,10 @@ using Variants;
 /// or setup progress (placement). Cloned whenever a move is simulated so trial results
 /// never leak into the real game.
 /// </summary>
-public interface IGameStateExt
+public interface IGameStateExtra
 {
     /// <summary>Deep copy used by the engine while simulating a candidate move.</summary>
-    IGameStateExt Clone();
+    IGameStateExtra Clone();
 
     /// <summary>
     /// Called after a move has been fully applied and <see cref="GameState.SideToMove"/> has

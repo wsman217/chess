@@ -7,19 +7,12 @@ using Engine;
 /// own piece catalog, so a variant registers its army as data — a formation may
 /// span any number of ranks and use any pieces the catalog defines.
 /// </summary>
-public sealed class FenSetup : IGameSetup
+public sealed class FenSetup(string fen) : IGameSetup
 {
-    public static FenSetup Standard { get; } = new(Fen.StartPosition);
-
-    private readonly string _fen;
-
-    public FenSetup(string fen)
-    {
-        _fen = fen;
-    }
+    public static FenSetup Standard { get; } = new(Fen.StandardPosition);
 
     public void Apply(GameState state, Random rng)
     {
-        Fen.ReadInto(state, _fen);
+        Fen.ReadInto(state, fen);
     }
 }

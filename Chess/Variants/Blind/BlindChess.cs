@@ -1,6 +1,7 @@
-namespace Chess.Variants;
+using Chess.Engine;
+using Chess.Engine.Pieces;
 
-using Engine;
+namespace Chess.Variants.Blind;
 
 public sealed class BlindChess : IVariant
 {
@@ -9,15 +10,18 @@ public sealed class BlindChess : IVariant
     public string Id => "blind";
     public string Name => "Blind Chess";
     public string Description => "You can see where your opponents pieces are but not what the pieces are.";
-
     public bool RequiresSetup => true;
-    public ISetupRules SetupRules { get; } = new TraySetupRules(requiresFullPlacement: true);
+
     public IGameSetup Setup => BlindSetup.Instance;
+    public ISetupRules SetupRules { get; } = new TraySetupRules(requiresFullPlacement: true);
+
     public PieceCatalog Pieces => StandardPieces.Catalog;
+
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality => new KingSafetyLegality();
-    public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
     public IEndCondition EndCondition { get; } = new StandardEndCondition();
+    public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
+
     public IGamePhase Phase => InactivePhase.Instance;
     public IBoardView BoardView => BlindView.Instance;
 }

@@ -3,23 +3,15 @@ namespace Chess.Hubs;
 using Engine;
 using Models;
 using Services;
-using Variants;
 using Microsoft.AspNetCore.SignalR;
 
-public sealed class GameHub : Hub<IGameClient>
+public sealed class GameHub(GameStore store) : Hub<IGameClient>
 {
-    private readonly GameStore _store;
-
-    public GameHub(GameStore store)
-    {
-        _store = store;
-    }
-
-    public int ReconnectGraceMs { get; set; } = 30000;
+    public int ReconnectGraceMs { get; init; } = 30000;
 
     public async Task<GameDto?> JoinGame(string gameId)
     {
-        var game = _store.Find(gameId);
+        var game = store.Find(gameId);
         if (game == null)
         {
             await Clients.Caller.Error("Game not found.");
@@ -34,10 +26,7 @@ public sealed class GameHub : Hub<IGameClient>
         lock (game.Sync)
         {
             var seat = game.SeatOf(Context.ConnectionId);
-            if (seat == null &&
-                (game.Status == GameStatus.Waiting ||
-                 game.Status == GameStatus.Setup ||
-                 game.Status == GameStatus.Active))
+            if (seat == null && game.Status is GameStatus.Waiting or GameStatus.Setup or GameStatus.Active)
             {
                 if (game.WhiteConnection == null)
                 {
@@ -53,20 +42,18 @@ public sealed class GameHub : Hub<IGameClient>
 
             if (seat != null)
             {
-                if (game.Status == GameStatus.Waiting &&
-                    game.WhiteConnection != null &&
-                    game.BlackConnection != null)
+                if (game is { Status: GameStatus.Waiting, WhiteConnection: not null, BlackConnection: not null })
                 {
-                    game.Status = game.Variant.RequiresSetup
-                        ? GameStatus.Setup
-                        : GameStatus.Active;
+                    game.Status = game.Variant.RequiresSetup ? GameStatus.Setup : GameStatus.Active;
                     started = true;
                 }
 
-                opponentConnection = seat == Color.White ? game.BlackConnection : game.WhiteConnection;
+                opponentConnection = seat.IsWhite() ? game.BlackConnection : game.WhiteConnection;
                 callerDto = GameSnapshot.Build(game, Context.ConnectionId);
                 if (opponentConnection != null)
+                {
                     opponentDto = GameSnapshot.Build(game, opponentConnection);
+                }
             }
         }
 
@@ -76,13 +63,15 @@ public sealed class GameHub : Hub<IGameClient>
             return null;
         }
 
-        _store.Associate(Context.ConnectionId, game.Id);
+        store.Associate(Context.ConnectionId, game.Id);
 
         if (opponentConnection != null && opponentDto != null)
         {
             await Clients.Client(opponentConnection).GameUpdated(opponentDto);
             if (started)
+            {
                 await Clients.Client(opponentConnection).OpponentJoined(opponentDto);
+            }
         }
 
         await Clients.Caller.GameUpdated(callerDto);
@@ -98,7 +87,7 @@ public sealed class GameHub : Hub<IGameClient>
             return;
         }
 
-        var promotionDef = GameSnapshot.ParsePiece(promotion, game.Variant.Pieces);
+        var promotionDef = game.Variant.Pieces.ParsePiece(promotion);
         if (promotion != null && promotionDef is null)
         {
             await Clients.Caller.Error("Unknown promotion piece.");
@@ -117,7 +106,7 @@ public sealed class GameHub : Hub<IGameClient>
             return;
         }
 
-        var def = GameSnapshot.ParsePiece(piece, game.Variant.Pieces);
+        var def = game.Variant.Pieces.ParsePiece(piece);
         if (def is null)
         {
             await Clients.Caller.Error("Invalid placement piece.");
@@ -145,7 +134,7 @@ public sealed class GameHub : Hub<IGameClient>
         GameDto? blackDto = null;
         string? whiteConnection;
         string? blackConnection;
-        var rejectReason = (string?)null;
+        string? rejectReason = null;
 
         lock (game.Sync)
         {
@@ -162,21 +151,29 @@ public sealed class GameHub : Hub<IGameClient>
             }
             else
             {
-                if (seat == Color.White)
+                if (seat.IsWhite())
+                {
                     game.WhiteSetupDone = true;
+                }
                 else
+                {
                     game.BlackSetupDone = true;
+                }
 
-                if (game.WhiteSetupDone && game.BlackSetupDone)
+                if (game is { WhiteSetupDone: true, BlackSetupDone: true })
                 {
                     game.Variant.SetupRules.OnSetupComplete(game.Engine.State);
                     game.Status = GameStatus.Active;
                 }
 
                 if (whiteConnection != null)
+                {
                     whiteDto = GameSnapshot.Build(game, whiteConnection);
+                }
                 if (blackConnection != null)
+                {
                     blackDto = GameSnapshot.Build(game, blackConnection);
+                }
             }
         }
 
@@ -187,9 +184,13 @@ public sealed class GameHub : Hub<IGameClient>
         }
 
         if (whiteConnection != null && whiteDto != null)
+        {
             await Clients.Client(whiteConnection).GameUpdated(whiteDto);
+        }
         if (blackConnection != null && blackDto != null)
+        {
             await Clients.Client(blackConnection).GameUpdated(blackDto);
+        }
     }
 
     public async Task OfferDraw()
@@ -215,7 +216,7 @@ public sealed class GameHub : Hub<IGameClient>
             {
                 offerer = seat.Value;
                 game.DrawOfferedBy = offerer;
-                target = offerer == Color.White ? game.BlackConnection : game.WhiteConnection;
+                target = offerer.IsWhite() ? game.BlackConnection : game.WhiteConnection;
             }
         }
 
@@ -225,7 +226,7 @@ public sealed class GameHub : Hub<IGameClient>
             return;
         }
 
-        await Clients.Client(target).DrawOffered(GameSnapshot.ColorName(offerer));
+        await Clients.Client(target).DrawOffered(offerer.ColorName());
     }
 
     public async Task RespondDraw(bool accept)
@@ -246,10 +247,10 @@ public sealed class GameHub : Hub<IGameClient>
         lock (game.Sync)
         {
             var seat = game.SeatOf(Context.ConnectionId);
-            if (game.Status != GameStatus.Active ||
-                game.DrawOfferedBy == null ||
-                seat == null ||
-                seat == game.DrawOfferedBy)
+            if (game.Status != GameStatus.Active 
+                || game.DrawOfferedBy == null 
+                || seat == null 
+                || seat == game.DrawOfferedBy)
             {
                 whiteConnection = null;
                 blackConnection = null;
@@ -263,9 +264,13 @@ public sealed class GameHub : Hub<IGameClient>
                 blackConnection = game.BlackConnection;
                 ended = new ResultDto(null, nameof(GameResultReason.DrawAgreement));
                 if (whiteConnection != null)
+                {
                     whiteDto = GameSnapshot.Build(game, whiteConnection);
+                }
                 if (blackConnection != null)
+                {
                     blackDto = GameSnapshot.Build(game, blackConnection);
+                }
             }
             else
             {
@@ -273,18 +278,28 @@ public sealed class GameHub : Hub<IGameClient>
                 whiteConnection = game.WhiteConnection;
                 blackConnection = game.BlackConnection;
                 if (whiteConnection != null)
+                {
                     whiteDto = GameSnapshot.Build(game, whiteConnection);
+                }
                 if (blackConnection != null)
+                {
                     blackDto = GameSnapshot.Build(game, blackConnection);
+                }
             }
         }
 
         if (whiteConnection != null && whiteDto != null)
+        {
             await Clients.Client(whiteConnection).GameUpdated(whiteDto);
+        }
         if (blackConnection != null && blackDto != null)
+        {
             await Clients.Client(blackConnection).GameUpdated(blackDto);
+        }
         if (ended != null)
+        {
             await SendGameEnded(game, ended);
+        }
     }
 
     public async Task Resign()
@@ -312,27 +327,37 @@ public sealed class GameHub : Hub<IGameClient>
                 game.Status = GameStatus.Ended;
                 game.Result = GameResult.Win(seat.Value.Opposite(), GameResultReason.Resignation);
                 ended = new ResultDto(
-                    GameSnapshot.ColorName(seat.Value.Opposite()),
+                    seat.Value.Opposite().ColorName(),
                     nameof(GameResultReason.Resignation));
                 if (whiteConnection != null)
+                {
                     whiteDto = GameSnapshot.Build(game, whiteConnection);
+                }
                 if (blackConnection != null)
+                {
                     blackDto = GameSnapshot.Build(game, blackConnection);
+                }
             }
         }
 
         if (whiteConnection != null && whiteDto != null)
+        {
             await Clients.Client(whiteConnection).GameUpdated(whiteDto);
+        }
         if (blackConnection != null && blackDto != null)
+        {
             await Clients.Client(blackConnection).GameUpdated(blackDto);
+        }
         if (ended != null)
+        {
             await SendGameEnded(game, ended);
+        }
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        var games = _store.GamesWithSeat(Context.ConnectionId);
-        _store.Disassociate(Context.ConnectionId);
+        var games = store.GamesWithSeat(Context.ConnectionId);
+        store.Disassociate(Context.ConnectionId);
 
         foreach (var game in games)
         {
@@ -340,52 +365,66 @@ public sealed class GameHub : Hub<IGameClient>
             lock (game.Sync)
             {
                 seatColor = game.SeatOf(Context.ConnectionId);
-                if (seatColor == Color.White)
+                if (seatColor.IsWhite())
+                {
                     game.WhiteConnection = null;
+                }
                 else if (seatColor == Color.Black)
+                {
                     game.BlackConnection = null;
+                }
                 else
+                {
                     seatColor = null;
+                }
             }
 
-            if (seatColor == null ||
-                game.Status is not (GameStatus.Active or GameStatus.Setup))
+            if (seatColor == null || game.Status is not (GameStatus.Active or GameStatus.Setup))
+            {
                 continue;
+            }
 
             if (ReconnectGraceMs > 0)
+            {
                 await Task.Delay(ReconnectGraceMs);
+            }
 
             GameDto? otherDto = null;
             ResultDto? ended = null;
             string? otherConnection;
-            bool seatStillEmpty;
             lock (game.Sync)
             {
-                seatStillEmpty = seatColor == Color.White
+                var seatStillEmpty = seatColor.IsWhite()
                     ? game.WhiteConnection == null
                     : game.BlackConnection == null;
-                otherConnection = seatColor == Color.White ? game.BlackConnection : game.WhiteConnection;
+                otherConnection = seatColor.IsWhite() ? game.BlackConnection : game.WhiteConnection;
                 if (game.Status is GameStatus.Active or GameStatus.Setup && seatStillEmpty)
                 {
                     game.Status = GameStatus.Ended;
                     game.Result = GameResult.Win(seatColor.Value.Opposite(), GameResultReason.OpponentLeft);
                     ended = new ResultDto(
-                        GameSnapshot.ColorName(seatColor.Value.Opposite()),
+                        seatColor.Value.Opposite().ColorName(),
                         nameof(GameResultReason.OpponentLeft));
                     if (otherConnection != null)
+                    {
                         otherDto = GameSnapshot.Build(game, otherConnection);
+                    }
                 }
             }
 
             if (otherConnection != null && otherDto != null)
             {
                 if (ended != null)
+                {
                     await Clients.Client(otherConnection).OpponentLeft();
+                }
                 await Clients.Client(otherConnection).GameUpdated(otherDto);
             }
 
             if (ended != null)
+            {
                 await SendGameEnded(game, ended);
+            }
         }
 
         await base.OnDisconnectedAsync(exception);
@@ -413,7 +452,7 @@ public sealed class GameHub : Hub<IGameClient>
             whiteConnection = game.WhiteConnection;
             blackConnection = game.BlackConnection;
             var mover = game.Engine.State.SideToMove;
-            var moveNumber = game.Engine.State.FullmoveNumber;
+            var moveNumber = game.Engine.State.FullMoveNumber;
 
             if (game.Status == GameStatus.Setup)
             {
@@ -424,15 +463,19 @@ public sealed class GameHub : Hub<IGameClient>
                 else
                 {
                     if (whiteConnection != null)
+                    {
                         whiteDto = GameSnapshot.Build(game, whiteConnection);
+                    }
                     if (blackConnection != null)
+                    {
                         blackDto = GameSnapshot.Build(game, blackConnection);
+                    }
                 }
             }
-            else if (game.Status != GameStatus.Active ||
-                     seat == null ||
-                     game.Engine.State.SideToMove != seat ||
-                     !game.Engine.TryMakeMove(move, out var applied, out var san))
+            else if (game.Status != GameStatus.Active 
+                     || seat == null 
+                     || game.Engine.State.SideToMove != seat 
+                     || !game.Engine.TryMakeMove(move, out var applied, out var san))
             {
                 rejected = true;
             }
@@ -446,14 +489,18 @@ public sealed class GameHub : Hub<IGameClient>
                     game.Status = GameStatus.Ended;
                     game.Result = result;
                     ended = new ResultDto(
-                        result.Winner is Color winner ? GameSnapshot.ColorName(winner) : null,
+                        result.Winner is { } winner ? winner.ColorName() : null,
                         result.Reason.ToString());
                 }
 
                 if (whiteConnection != null)
+                {
                     whiteDto = GameSnapshot.Build(game, whiteConnection);
+                }
                 if (blackConnection != null)
+                {
                     blackDto = GameSnapshot.Build(game, blackConnection);
+                }
             }
         }
 
@@ -464,21 +511,27 @@ public sealed class GameHub : Hub<IGameClient>
         }
 
         if (whiteConnection != null && whiteDto != null)
+        {
             await Clients.Client(whiteConnection).GameUpdated(whiteDto);
+        }
         if (blackConnection != null && blackDto != null)
+        {
             await Clients.Client(blackConnection).GameUpdated(blackDto);
+        }
         if (ended != null)
+        {
             await SendGameEnded(game, ended);
+        }
     }
 
-    private Game? RequireGame(out string? error)
+    private GameStoreDto? RequireGame(out string? error)
     {
-        var game = _store.ForConnection(Context.ConnectionId);
+        var game = store.ForConnection(Context.ConnectionId);
         error = game == null ? "Not joined to a game." : null;
         return game;
     }
 
-    private async Task SendGameEnded(Game game, ResultDto result)
+    private async Task SendGameEnded(GameStoreDto game, ResultDto result)
     {
         string? whiteConnection;
         string? blackConnection;
@@ -489,8 +542,12 @@ public sealed class GameHub : Hub<IGameClient>
         }
 
         if (whiteConnection != null)
+        {
             await Clients.Client(whiteConnection).GameEnded(result);
+        }
         if (blackConnection != null)
+        {
             await Clients.Client(blackConnection).GameEnded(result);
+        }
     }
 }

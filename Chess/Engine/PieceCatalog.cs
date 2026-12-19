@@ -1,3 +1,5 @@
+using Chess.Exceptions;
+
 namespace Chess.Engine;
 
 /// <summary>
@@ -17,9 +19,12 @@ public sealed class PieceCatalog
         All = pieces.ToArray();
         var seen = new HashSet<char>();
         foreach (var piece in All)
+        {
             if (!seen.Add(char.ToLowerInvariant(piece.FenSymbol)))
-                throw new ArgumentException(
-                    $"Duplicate FEN symbol '{piece.FenSymbol}' in piece catalog.");
+            {
+                throw new DuplicateFenSymbol($"Duplicate FEN symbol '{piece.FenSymbol}' in piece catalog.");
+            }
+        }
     }
 
     /// <summary>
@@ -29,9 +34,16 @@ public sealed class PieceCatalog
     public PieceDefinition? FindBySymbol(char symbol)
     {
         var lower = char.ToLowerInvariant(symbol);
-        foreach (var piece in All)
-            if (char.ToLowerInvariant(piece.FenSymbol) == lower)
-                return piece;
-        return null;
+        return All.FirstOrDefault(piece => char.ToLowerInvariant(piece.FenSymbol) == lower);
+    }
+    
+    public PieceDefinition? ParsePiece(string? symbol)
+    {
+        if (string.IsNullOrWhiteSpace(symbol))
+        {
+            return null;
+        }
+        symbol = symbol.Trim();
+        return symbol.Length == 1 ? FindBySymbol(symbol[0]) : null;
     }
 }

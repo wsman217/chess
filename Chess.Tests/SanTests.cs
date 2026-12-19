@@ -1,7 +1,13 @@
+using Chess.Engine.Pieces;
+using Chess.Variants.Antichess;
+using Chess.Variants.Atomic;
+using Chess.Variants.Chess960;
+using Chess.Variants.Standard;
+
 namespace Chess.Tests;
 
-using Chess.Engine;
-using Chess.Variants;
+using Engine;
+using Variants;
 
 public class SanTests
 {
@@ -146,7 +152,7 @@ public class SanTests
 
         public static Script Start()
         {
-            return new Script(Fen.StartPosition);
+            return new Script(Fen.StandardPosition);
         }
 
         public GameEngine Engine => _engine;

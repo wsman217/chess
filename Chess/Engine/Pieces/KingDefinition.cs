@@ -1,4 +1,4 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>
 /// The king: one square in any direction, and the royal piece whose loss ends
@@ -6,7 +6,7 @@ namespace Chess.Engine;
 /// </summary>
 public sealed class KingDefinition : PieceDefinition, IRoyal
 {
-    private static readonly int[] Offsets = { 1, -1, 8, -8, 7, -7, 9, -9 };
+    private static readonly int[] Offsets = [1, -1, 8, -8, 7, -7, 9, -9];
 
     /// <inheritdoc />
     public override char FenSymbol => 'k';

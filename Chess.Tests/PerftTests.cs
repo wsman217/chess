@@ -1,16 +1,16 @@
 using Chess.Engine;
-using Chess.Variants;
+using Chess.Variants.Standard;
 
 namespace Chess.Tests;
 
 public class PerftTests
 {
     [Theory]
-    [InlineData(Fen.StartPosition, 1, 20)]
-    [InlineData(Fen.StartPosition, 2, 400)]
-    [InlineData(Fen.StartPosition, 3, 8902)]
-    [InlineData(Fen.StartPosition, 4, 197281)]
-    [InlineData(Fen.StartPosition, 5, 4865609)]
+    [InlineData(Fen.StandardPosition, 1, 20)]
+    [InlineData(Fen.StandardPosition, 2, 400)]
+    [InlineData(Fen.StandardPosition, 3, 8902)]
+    [InlineData(Fen.StandardPosition, 4, 197281)]
+    [InlineData(Fen.StandardPosition, 5, 4865609)]
     [InlineData("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 1, 48)]
     [InlineData("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 2039)]
     [InlineData("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 3, 97862)]

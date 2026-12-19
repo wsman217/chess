@@ -15,13 +15,21 @@ public enum CastlingRights : byte
 
 public static class CastlingRightsExtensions
 {
-    public static CastlingRights ForColor(this CastlingRights rights, Color color)
+    extension(CastlingRights rights)
     {
-        return color == Color.White ? rights & CastlingRights.White : rights & CastlingRights.Black;
-    }
+        public CastlingRights ForColor(Color color)
+        {
+            return color.IsWhite() ? rights & CastlingRights.White : rights & CastlingRights.Black;
+        }
 
-    public static CastlingRights Without(this CastlingRights rights, CastlingRights remove)
-    {
-        return rights & ~remove;
+        public CastlingRights AddFlag(CastlingRights flag)
+        {
+            return rights & flag;
+        }
+
+        public CastlingRights RemoveFlag(CastlingRights flag)
+        {
+            return rights & ~flag;
+        }
     }
 }

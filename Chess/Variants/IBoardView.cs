@@ -6,8 +6,7 @@ using Engine;
 /// Renders a game as it may be shown to one particular viewer. Open variants
 /// return the real position; hidden-information variants redact the squares,
 /// castling rights, en passant target, history and results the viewer is not
-/// entitled to see. Because every payload is built through this interface
-/// (hub pushes and REST alike), the same redaction applies everywhere.
+/// entitled to see.
 /// </summary>
 public interface IBoardView
 {
@@ -24,8 +23,7 @@ public interface IBoardView
     string RenderFen(GameState state, Color? viewer);
 
     /// <summary>
-    /// En passant target square as the viewer sees it: -1 when masked or when
-    /// there is none.
+    /// En passant target square as the viewer sees it: -1 when masked or when there is none.
     /// </summary>
     int EnPassant(GameState state, Color? viewer);
 

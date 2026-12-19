@@ -10,12 +10,12 @@ namespace Chess.Engine;
 /// </summary>
 public abstract class PieceDefinition
 {
-    /// <summary>Letter used for this piece in FEN positions (e.g. <c>'n'</c>).</summary>
+    /// <summary>Lowercase letter used for this piece in FEN positions (e.g. <c>'n'</c>).</summary>
     public abstract char FenSymbol { get; }
 
     /// <summary>
     /// Letter used for this piece in algebraic notation (e.g. <c>'N'</c>).
-    /// <c>'\0'</c> means the piece writes no letter, as the pawn does not.
+    /// <c>'\0'</c> means the piece writes no letter.
     /// </summary>
     public abstract char SanLetter { get; }
 
@@ -34,7 +34,7 @@ public abstract class PieceDefinition
     /// <summary>
     /// Appends one-square moves to every offset, rejecting targets off the board
     /// or across a file wrap; an enemy occupant is reachable as a capture.
-    /// <paramref name="maxFileDifference"/> bounds how far one step may cross files,
+    /// <paramref name="maxFileDifference"/> bounds how far one-step may cross files,
     /// which is what keeps edge-adjacent offsets from wrapping to the far side.
     /// </summary>
     protected static void GenerateSteps(
@@ -50,14 +50,22 @@ public abstract class PieceDefinition
         {
             var target = square + offset;
             if ((uint)target >= Squares.Count)
+            {
                 continue;
+            }
             if (Math.Abs(Squares.File(target) - file) > maxFileDifference)
+            {
                 continue;
+            }
             var occupant = board[target];
             if (occupant.IsEmpty)
+            {
                 buffer.Add(new Move(square, target));
+            }
             else if (occupant.Color != side)
+            {
                 buffer.Add(new Move(square, target, MoveFlags.Capture));
+            }
         }
     }
 
@@ -84,7 +92,9 @@ public abstract class PieceDefinition
             {
                 var targetFile = Squares.File(target);
                 if (Math.Abs(targetFile - lastFile) > 1)
+                {
                     break;
+                }
                 lastFile = targetFile;
                 var occupant = board[target];
                 if (occupant.IsEmpty)
@@ -94,12 +104,16 @@ public abstract class PieceDefinition
                 else
                 {
                     if (occupant.Color != side)
+                    {
                         buffer.Add(new Move(square, target, MoveFlags.Capture));
+                    }
                     break;
                 }
 
                 if (++distance >= maxDistance)
+                {
                     break;
+                }
                 target += direction;
             }
         }
@@ -110,22 +124,15 @@ public abstract class PieceDefinition
     /// <paramref name="target"/> — the step query walked backwards from the
     /// square being tested.
     /// </summary>
-    protected bool StepsAttack(Board board, int target, Color byColor, int[] offsets, int maxFileDifference)
+    protected bool StepsAttack(Board board, int target, Color attackerColor, int[] offsets, int maxFileDifference)
     {
         var file = Squares.File(target);
-        foreach (var offset in offsets)
-        {
-            var from = target + offset;
-            if ((uint)from >= Squares.Count)
-                continue;
-            if (Math.Abs(Squares.File(from) - file) > maxFileDifference)
-                continue;
-            var attacker = board[from];
-            if (attacker.Def == this && attacker.Color == byColor)
-                return true;
-        }
-
-        return false;
+        return (from offset in offsets
+            select target + offset
+            into @from
+            where (uint)@from < Squares.Count
+            where Math.Abs(Squares.File(@from) - file) <= maxFileDifference
+            select board[@from]).Any(attacker => attacker.Def == this && attacker.Color == attackerColor);
     }
 
     /// <summary>
@@ -149,22 +156,33 @@ public abstract class PieceDefinition
             {
                 var file = Squares.File(from);
                 if (Math.Abs(file - lastFile) > 1)
+                {
                     break;
+                }
                 lastFile = file;
                 var occupant = board[from];
                 if (!occupant.IsEmpty)
                 {
                     if (occupant.Def == this && occupant.Color == byColor)
+                    {
                         return true;
+                    }
                     break;
                 }
 
                 if (++distance >= maxDistance)
+                {
                     break;
+                }
                 from += direction;
             }
         }
 
         return false;
+    }
+    
+    public string PromotionName()
+    {
+        return FenSymbol.ToString();
     }
 }

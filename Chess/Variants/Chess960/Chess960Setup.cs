@@ -1,6 +1,7 @@
-namespace Chess.Variants;
+using Chess.Engine;
+using Chess.Engine.Pieces;
 
-using Engine;
+namespace Chess.Variants.Chess960;
 
 public sealed class Chess960Setup : IGameSetup
 {
@@ -16,10 +17,15 @@ public sealed class Chess960Setup : IGameSetup
             var def = backRank[file];
             state.Board.SetPiece(Squares.Make(file, 0), new Piece(Color.White, def));
             state.Board.SetPiece(Squares.Make(file, 7), new Piece(Color.Black, def));
-            if (def is IRoyal)
-                kingFile = file;
-            else if (def is ICastlingPartner)
-                rookFiles.Add(file);
+            switch (def)
+            {
+                case IRoyal:
+                    kingFile = file;
+                    break;
+                case ICastlingPartner:
+                    rookFiles.Add(file);
+                    break;
+            }
         }
 
         for (var file = 0; file < 8; file++)
@@ -43,11 +49,13 @@ public sealed class Chess960Setup : IGameSetup
     private static PieceDefinition[] GenerateBackRank(Random rng)
     {
         var backRank = new PieceDefinition[8];
-        var remaining = new List<int> { 0, 1, 2, 3, 4, 5, 6, 7 };
-        var evenSquares = new List<int> { 0, 2, 4, 6 };
-        var oddSquares = new List<int> { 1, 3, 5, 7 };
+        List<int> remaining = [0, 1, 2, 3, 4, 5, 6, 7];
+        List<int> evenSquares = [0, 2, 4, 6];
+        List<int> oddSquares = [1, 3, 5, 7];
+        
         var firstBishop = evenSquares[rng.Next(evenSquares.Count)];
         var secondBishop = oddSquares[rng.Next(oddSquares.Count)];
+        
         backRank[firstBishop] = StandardPieces.Bishop;
         backRank[secondBishop] = StandardPieces.Bishop;
         remaining.Remove(firstBishop);
@@ -76,7 +84,9 @@ public sealed class Chess960Setup : IGameSetup
         var first = rng.Next(values.Count);
         var second = rng.Next(values.Count - 1);
         if (second >= first)
+        {
             second++;
-        return new List<int> { values[first], values[second] };
+        }
+        return [values[first], values[second]];
     }
 }

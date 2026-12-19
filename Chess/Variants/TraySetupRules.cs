@@ -1,3 +1,5 @@
+using Chess.Variants.PlacementChess;
+
 namespace Chess.Variants;
 
 using Engine;
@@ -11,15 +13,8 @@ using Engine;
 /// Shared by every variant that arranges this way; variants with a different
 /// arrangement implement <see cref="ISetupRules"/> themselves.
 /// </summary>
-public sealed class TraySetupRules : ISetupRules
+public sealed class TraySetupRules(bool requiresFullPlacement) : ISetupRules
 {
-    private readonly bool _requiresFullPlacement;
-
-    public TraySetupRules(bool requiresFullPlacement)
-    {
-        _requiresFullPlacement = requiresFullPlacement;
-    }
-
     /// <summary>Every own piece standing on its own half may move to any empty square of that half.</summary>
     public IReadOnlyList<Move> Generate(GameState state, Color seat)
     {
@@ -27,14 +22,20 @@ public sealed class TraySetupRules : ISetupRules
         for (var from = 0; from < Squares.Count; from++)
         {
             if (!InOwnHalf(seat, from))
+            {
                 continue;
+            }
             var piece = state.Board[from];
             if (piece.IsEmpty || piece.Color != seat)
+            {
                 continue;
+            }
             for (var to = 0; to < Squares.Count; to++)
             {
                 if (to == from || !InOwnHalf(seat, to) || !state.Board[to].IsEmpty)
+                {
                     continue;
+                }
                 moves.Add(new Move(from, to));
             }
         }
@@ -56,17 +57,16 @@ public sealed class TraySetupRules : ISetupRules
                 : TryReturn(state, seat, move.From);
         }
 
-        foreach (var candidate in Generate(state, seat))
+        if (!Generate(state, seat).Any(candidate => candidate.SameAction(move)))
         {
-            if (!candidate.SameAction(move))
-                continue;
-            var piece = state.Board[move.From];
-            state.RecordSet(move.From, Piece.Empty);
-            state.RecordSet(move.To, piece);
-            return true;
+            return false;
         }
+        
+        var piece = state.Board[move.From];
+        state.RecordSet(move.From, Piece.Empty);
+        state.RecordSet(move.To, piece);
+        return true;
 
-        return false;
     }
 
     /// <summary>
@@ -78,12 +78,16 @@ public sealed class TraySetupRules : ISetupRules
     {
         var tray = Tray(state, seat);
         if (tray == null)
+        {
             return null;
-        if (_requiresFullPlacement && tray.Count > 0)
+        }
+        
+        if (requiresFullPlacement && tray.Count > 0)
+        {
             return "Place all your pieces before finishing setup.";
-        if (tray.Any(def => def is IRoyal))
-            return "Place your king before finishing setup.";
-        return null;
+        }
+        
+        return tray.Any(def => def is IRoyal) ? "Place your king before finishing setup." : null;
     }
 
     /// <summary>The seat's tray, or null when this setup does not deal pieces from one.</summary>
@@ -101,40 +105,53 @@ public sealed class TraySetupRules : ISetupRules
     /// <summary>Records completion so the placement phase stops suppressing engine moves.</summary>
     public void OnSetupComplete(GameState state)
     {
-        if (state.Ext is PlacementState placement)
+        if (state.ExtraState is PlacementState placement)
             placement.SetupComplete = true;
     }
-
-    // Takes the piece out of the seat's tray and writes it to an empty square of
-    // their own half; the tray is the only source, so a seat can never place a
-    // piece it does not own or duplicate one already on the board.
-    private bool TryPlace(GameState state, Color seat, int square, PieceDefinition def)
+    
+    private static bool TryPlace(GameState state, Color seat, int square, PieceDefinition def)
     {
         if (!InOwnHalf(seat, square) || !state.Board[square].IsEmpty)
+        {
             return false;
+        }
+        
         var tray = MutableTray(state, seat);
         if (tray == null)
+        {
             return false;
+        }
+        
         var index = tray.IndexOf(def);
         if (index < 0)
+        {
             return false;
+        }
+        
         tray.RemoveAt(index);
         state.RecordSet(square, new Piece(seat, def));
         return true;
     }
 
-    // Picks a placed piece back up: the square is cleared and the definition
-    // returns to the seat's tray, ready to be placed somewhere else.
-    private bool TryReturn(GameState state, Color seat, int square)
+    private static bool TryReturn(GameState state, Color seat, int square)
     {
         if (!InOwnHalf(seat, square))
+        {
             return false;
+        }
+        
         var piece = state.Board[square];
         if (piece.IsEmpty || piece.Color != seat)
+        {
             return false;
+        }
+        
         var tray = MutableTray(state, seat);
         if (tray == null)
+        {
             return false;
+        }
+        
         tray.Add(piece.Def!);
         state.RecordSet(square, Piece.Empty);
         return true;
@@ -142,13 +159,13 @@ public sealed class TraySetupRules : ISetupRules
 
     private static List<PieceDefinition>? MutableTray(GameState state, Color seat)
     {
-        return state.Ext is PlacementState { UsesTray: true } placement
+        return state.ExtraState is PlacementState { UsesTray: true } placement
             ? placement.TrayOf(seat)
             : null;
     }
 
     private static bool InOwnHalf(Color color, int square)
     {
-        return color == Color.White ? square < 32 : square >= 32;
+        return color.IsWhite() ? square < 32 : square >= 32;
     }
 }

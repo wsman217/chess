@@ -1,9 +1,9 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>The pawn: forward advance, diagonal capture, en passant, and promotion.</summary>
-public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfmoveClock
+public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfMoveClock
 {
-    private static readonly int[] FileDeltas = { -1, 1 };
+    private static readonly int[] FileDeltas = [-1, 1];
 
     /// <inheritdoc />
     public override char FenSymbol => 'p';
@@ -26,13 +26,15 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfmoveClock
         var board = state.Board;
         var rank = Squares.Rank(from);
         var file = Squares.File(from);
-        var forward = color == Color.White ? 1 : -1;
-        var startRank = color == Color.White ? 1 : 6;
-        var promotionRank = color == Color.White ? 7 : 0;
+        var forward = color.IsWhite() ? 1 : -1;
+        var startRank = color.IsWhite() ? 1 : 6;
+        var promotionRank = color.IsWhite() ? 7 : 0;
 
         var oneAhead = rank + forward;
         if (oneAhead is < 0 or > 7)
+        {
             return;
+        }
 
         var oneSquare = Squares.Make(file, oneAhead);
         if (board[oneSquare].IsEmpty)
@@ -42,7 +44,9 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfmoveClock
             {
                 var twoSquare = Squares.Make(file, rank + 2 * forward);
                 if (board[twoSquare].IsEmpty)
+                {
                     buffer.Add(new Move(from, twoSquare, MoveFlags.DoublePush));
+                }
             }
         }
 
@@ -50,19 +54,30 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfmoveClock
         {
             var targetFile = file + fileDelta;
             if (targetFile is < 0 or > 7)
+            {
                 continue;
+            }
+
             var target = Squares.Make(targetFile, oneAhead);
             var occupant = board[target];
-            if (!occupant.IsEmpty && occupant.Color != color)
+            switch (occupant.IsEmpty)
             {
-                AddPawnMove(buffer, from, target, oneAhead == promotionRank, MoveFlags.Capture);
-            }
-            else if (occupant.IsEmpty && target == state.EnPassantSquare)
-            {
-                var victimSquare = color == Color.White ? target - 8 : target + 8;
-                var victim = board[victimSquare];
-                if (!victim.IsEmpty && victim.Color != color && victim.Def == this)
-                    buffer.Add(new Move(from, target, MoveFlags.Capture | MoveFlags.EnPassant));
+                case true when target == state.EnPassantSquare:
+                {
+                    var victimSquare = Squares.Make(targetFile, oneAhead);
+                    var victim = board[victimSquare];
+                    if (!victim.IsEmpty && victim.Color != color && victim.Def == this)
+                    {
+                        buffer.Add(new Move(from, target, MoveFlags.Capture | MoveFlags.EnPassant));
+                    }
+
+                    break;
+                }
+                case false when occupant.Color != color:
+                {
+                    AddPawnMove(buffer, from, target, oneAhead == promotionRank, MoveFlags.Capture);
+                    break;
+                }
             }
         }
     }
@@ -70,10 +85,8 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfmoveClock
     /// <inheritdoc />
     public override bool AttacksSquare(Board board, int target, Color byColor)
     {
-        // Pawns attack diagonally forward from their own perspective, so from the target's
-        // point of view the attacker sits one rank back on the attacking color's side.
         var rank = Squares.Rank(target);
-        var attackerRank = byColor == Color.White ? rank - 1 : rank + 1;
+        var attackerRank = byColor.IsWhite() ? rank - 1 : rank + 1;
         if (attackerRank is < 0 or > 7)
             return false;
 
@@ -99,7 +112,6 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfmoveClock
             return;
         }
 
-        foreach (var target in Targets)
-            buffer.Add(new Move(from, to, flags | MoveFlags.Promotion, target));
+        buffer.AddRange(Targets.Select(target => new Move(from, to, flags | MoveFlags.Promotion, target)));
     }
 }

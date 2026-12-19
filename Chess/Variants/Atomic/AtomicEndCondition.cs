@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.Atomic;
 
 public sealed class AtomicEndCondition : IEndCondition
 {
@@ -15,9 +15,13 @@ public sealed class AtomicEndCondition : IEndCondition
         var moverKing = state.Board.KingSquare(state.SideToMove.Opposite());
         var defenderKing = state.Board.KingSquare(state.SideToMove);
         if (moverKing < 0)
+        {
             return GameResult.Win(state.SideToMove, GameResultReason.KingExploded);
+        }
         if (defenderKing < 0)
+        {
             return GameResult.Win(state.SideToMove.Opposite(), GameResultReason.KingExploded);
+        }
         return _fallback.Evaluate(state, lastMove, legality, legalMoves);
     }
 }

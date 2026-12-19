@@ -1,6 +1,7 @@
-namespace Chess.Variants;
+using Chess.Engine;
+using Chess.Engine.Pieces;
 
-using Engine;
+namespace Chess.Variants.Atomic;
 
 public sealed class Atomic : IVariant
 {
@@ -10,27 +11,27 @@ public sealed class Atomic : IVariant
     public string Name => "Atomic";
     public string Description => "Captures explode, taking nearby pieces with them.";
     public bool RequiresSetup => false;
+    
     public IGameSetup Setup => FenSetup.Standard;
 
-    // The atomic pawn is the standard pawn with the blast exemption mixed in,
-    // so the catalog swaps that one definition and keeps the rest.
     public PieceCatalog Pieces { get; } = new([
         new AtomicPawnDefinition([
             StandardPieces.Queen,
             StandardPieces.Rook,
             StandardPieces.Bishop,
-            StandardPieces.Knight]),
+            StandardPieces.Knight
+        ]),
         StandardPieces.Knight,
         StandardPieces.Bishop,
         StandardPieces.Rook,
         StandardPieces.Queen,
-        StandardPieces.King]);
+        StandardPieces.King
+    ]);
 
-    public IPieceMovement Movement { get; } =
-        new StandardMovement(attackCheck: AtomicLegality.IsAttacked);
-
+    public IPieceMovement Movement { get; } = new StandardMovement(attackCheck: AtomicLegality.IsAttacked);
     public IMoveLegality Legality { get; } = new AtomicLegality();
-    public ICaptureEffect CaptureEffect { get; } = AtomicCaptureEffect.Instance;
     public IEndCondition EndCondition { get; } = new AtomicEndCondition();
+    public ICaptureEffect CaptureEffect => AtomicCaptureEffect.Instance;
+
     public IGamePhase Phase => InactivePhase.Instance;
 }

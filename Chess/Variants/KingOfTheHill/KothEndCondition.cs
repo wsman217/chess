@@ -1,15 +1,12 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.KingOfTheHill;
 
 public sealed class KothEndCondition : IEndCondition
 {
-    private static readonly int[] HillSquares = { 27, 28, 35, 36 };
+    private static readonly int[] HillSquares = [27, 28, 35, 36];
     private readonly StandardEndCondition _fallback = new();
-
-    // The hill belongs to whoever just moved, hence SideToMove.Opposite(): this runs after
-    // the side to move has already flipped. Checked before the standard no-moves rules so
-    // reaching the center wins even if the position would otherwise be stalemate.
+    
     public GameResult? Evaluate(
         GameState state,
         Move lastMove,
@@ -18,10 +15,8 @@ public sealed class KothEndCondition : IEndCondition
     {
         var mover = state.SideToMove.Opposite();
         var kingSquare = state.Board.KingSquare(mover);
-        foreach (var hill in HillSquares)
-            if (kingSquare == hill)
-                return GameResult.Win(mover, GameResultReason.KingOnHill);
-
-        return _fallback.Evaluate(state, lastMove, legality, legalMoves);
+        return HillSquares.Any(hill => kingSquare == hill) 
+            ? GameResult.Win(mover, GameResultReason.KingOnHill)
+            : _fallback.Evaluate(state, lastMove, legality, legalMoves);
     }
 }

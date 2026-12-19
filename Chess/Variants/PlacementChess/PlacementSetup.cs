@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.PlacementChess;
 
 /// <summary>
 /// Arrangement from a tray: both halves start empty and each seat's army waits
@@ -13,16 +13,18 @@ public sealed class PlacementSetup : IGameSetup
 
     public void Apply(GameState state, Random rng)
     {
-        var standard = Fen.Parse(Fen.StartPosition, state.Pieces);
+        var standard = Fen.Parse(Fen.StandardPosition, state.Pieces);
         state.Castling = CastlingRights.None;
         var placement = new PlacementState { UsesTray = true };
         for (var square = 0; square < Squares.Count; square++)
         {
             var piece = standard.Board[square];
             if (!piece.IsEmpty)
+            {
                 placement.TrayOf(piece.Color).Add(piece.Def!);
+            }
         }
 
-        state.Ext = placement;
+        state.ExtraState = placement;
     }
 }

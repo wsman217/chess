@@ -12,25 +12,17 @@ public enum MoveFlags : byte
     Placement = 1 << 5
 }
 
-public readonly struct Move : IEquatable<Move>
+public readonly struct Move(int from, int to, MoveFlags flags = MoveFlags.None, PieceDefinition? promotion = null)
+    : IEquatable<Move>
 {
-    public int From { get; }
-    public int To { get; }
+    public int From { get; } = from;
+    public int To { get; } = to;
 
-    /// <summary>The definition to promote into, or null when the move does not promote.</summary>
-    public PieceDefinition? Promotion { get; }
+    public PieceDefinition? Promotion { get; } = promotion;
 
-    public MoveFlags Flags { get; }
+    public MoveFlags Flags { get; } = flags;
 
-    public static readonly Move None = new(-1, -1, MoveFlags.None);
-
-    public Move(int from, int to, MoveFlags flags = MoveFlags.None, PieceDefinition? promotion = null)
-    {
-        From = from;
-        To = to;
-        Flags = flags;
-        Promotion = promotion;
-    }
+    public static readonly Move None = new(-1, -1);
 
     public bool IsCapture => (Flags & MoveFlags.Capture) != 0;
 
@@ -41,6 +33,16 @@ public readonly struct Move : IEquatable<Move>
         return From == other.From && To == other.To && Promotion == other.Promotion;
     }
 
+    public static bool operator ==(Move left, Move right)
+    {
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(Move left, Move right)
+    {
+        return !(left == right);
+    }
+    
     public bool Equals(Move other)
     {
         return From == other.From &&
@@ -62,7 +64,9 @@ public readonly struct Move : IEquatable<Move>
     public override string ToString()
     {
         if (IsPlacement)
+        {
             return $"= {Squares.Name(To)}{PromotionSuffix(Promotion)}";
+        }
 
         var text = Flags.HasFlag(MoveFlags.Castle)
             ? To == Squares.Make(6, Squares.Rank(From)) ? "O-O" : "O-O-O"

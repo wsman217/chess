@@ -1,5 +1,6 @@
 using Chess.Engine;
-using Chess.Variants;
+using Chess.Engine.Pieces;
+using Chess.Variants.Standard;
 
 namespace Chess.Tests;
 
@@ -19,7 +20,7 @@ public class EngineTests
     public void Fen_RoundTrips()
     {
         var engine = GameEngine.Create(StandardChess.Instance);
-        Assert.Equal(Fen.StartPosition, Fen.Generate(engine.State));
+        Assert.Equal(Fen.StandardPosition, Fen.Generate(engine.State));
     }
 
     [Fact]

@@ -1,5 +1,7 @@
 namespace Chess.Engine;
 
+// TODO this should probably be pulled out into an interface so each variation can add their own end conditions.
+//  Should be a few standard like Checkmate, Stalemate, FiftyMove, Resignation, DrawAgreement, and OpponentLeft.
 public enum GameResultReason
 {
     Checkmate,

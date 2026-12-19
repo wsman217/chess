@@ -1,6 +1,13 @@
 using Chess.Engine;
+using Chess.Engine.Pieces;
+using Chess.Models;
 using Chess.Services;
 using Chess.Variants;
+using Chess.Variants.Antichess;
+using Chess.Variants.Atomic;
+using Chess.Variants.Chess960;
+using Chess.Variants.KingOfTheHill;
+using Chess.Variants.ThreeCheck;
 
 namespace Chess.Tests;
 
@@ -136,7 +143,7 @@ public class VariantTests
     public void ThreeCheck_CountsChecksAndThirdWins()
     {
         var state = Fen.Parse("7k/8/8/8/8/8/8/4K2Q w - - 0 1");
-        state.Ext = new ThreeCheckState();
+        state.ExtraState = new ThreeCheckState();
         var engine = new GameEngine(ThreeCheck.Instance, state);
 
         Play(engine, "h1", "h5");
@@ -157,15 +164,15 @@ public class VariantTests
     }
 
     private static ThreeCheckState Checks(GameEngine engine) =>
-        (ThreeCheckState)engine.State.Ext!;
+        (ThreeCheckState)engine.State.ExtraState!;
 
     [Fact]
     public void ThreeCheck_CountsSurfaceInDto()
     {
-        var state = Fen.Parse(Fen.StartPosition);
-        state.Ext = new ThreeCheckState { WhiteChecks = 2, BlackChecks = 1 };
+        var state = Fen.Parse(Fen.StandardPosition);
+        state.ExtraState = new ThreeCheckState { WhiteChecks = 2, BlackChecks = 1 };
         var engine = new GameEngine(ThreeCheck.Instance, state);
-        var game = new Game("x", ThreeCheck.Instance, engine) { Status = GameStatus.Active };
+        var game = new GameStoreDto("x", ThreeCheck.Instance, engine) { Status = GameStatus.Active };
 
         var dto = GameSnapshot.Build(game, null);
         Assert.Equal(2, dto.WhiteChecks);

@@ -1,9 +1,9 @@
-namespace Chess.Engine;
+namespace Chess.Engine.Pieces;
 
 /// <summary>The bishop: unlimited movement along diagonals.</summary>
 public sealed class BishopDefinition : PieceDefinition
 {
-    private static readonly int[] Directions = { 7, -7, 9, -9 };
+    private static readonly int[] Directions = [7, -7, 9, -9];
 
     /// <inheritdoc />
     public override char FenSymbol => 'b';

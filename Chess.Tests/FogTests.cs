@@ -1,17 +1,19 @@
+using Chess.Variants.Fog;
+using Chess.Variants.Standard;
+
 namespace Chess.Tests;
 
-using Chess.Engine;
-using Chess.Hubs;
-using Chess.Models;
-using Chess.Services;
-using Chess.Variants;
+using Engine;
+using Hubs;
+using Models;
+using Services;
 
 public class FogTests
 {
     private sealed class FogFixture
     {
         public GameStore Store { get; } = new();
-        public Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
+        private Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
 
         public (GameHub hub, RecordingClient client) Join(string connectionId, string gameId)
         {
@@ -27,10 +29,10 @@ public class FogTests
         }
     }
 
-    private static Game FogGame(string fen)
+    private static GameStoreDto FogGame(string fen)
     {
         var engine = new GameEngine(FogChess.Instance, Fen.Parse(fen, FogChess.Instance.Pieces));
-        return new Game("FOG001", FogChess.Instance, engine)
+        return new GameStoreDto("FOG001", FogChess.Instance, engine)
         {
             Status = GameStatus.Active,
             WhiteConnection = "w",
@@ -38,11 +40,11 @@ public class FogTests
         };
     }
 
-    private static void Play(Game game, string from, string to)
+    private static void Play(GameStoreDto game, string from, string to)
     {
         var move = new Move(Squares.FromName(from), Squares.FromName(to));
         var mover = game.Engine.State.SideToMove;
-        var moveNumber = game.Engine.State.FullmoveNumber;
+        var moveNumber = game.Engine.State.FullMoveNumber;
         Assert.True(
             game.Engine.TryMakeMove(move, out var applied, out var san),
             $"Expected legal move {from}-{to}");
@@ -52,7 +54,7 @@ public class FogTests
     [Fact]
     public void Fog_VisionCoversOwnPiecesAndAttackedSquares()
     {
-        var state = Fen.Parse(Fen.StartPosition);
+        var state = Fen.Parse(Fen.StandardPosition);
         var fog = FogView.Instance;
 
         Assert.True(fog.IsVisible(state, Color.White, Squares.FromName("a1")));
@@ -87,7 +89,7 @@ public class FogTests
     [Fact]
     public void Fog_FenMasksSquaresOutsideVision()
     {
-        var game = FogGame(Fen.StartPosition);
+        var game = FogGame(Fen.StandardPosition);
 
         var white = GameSnapshot.Build(game, "w");
         Assert.Equal(
@@ -103,7 +105,7 @@ public class FogTests
     [Fact]
     public void Fog_SpectatorSeesNothing()
     {
-        var game = FogGame(Fen.StartPosition);
+        var game = FogGame(Fen.StandardPosition);
         Play(game, "e2", "e4");
 
         var spectator = GameSnapshot.Build(game, null);
@@ -119,7 +121,7 @@ public class FogTests
     [Fact]
     public void Fog_HistoryShowsOnlyOwnMoves()
     {
-        var game = FogGame(Fen.StartPosition);
+        var game = FogGame(Fen.StandardPosition);
         Play(game, "e2", "e4");
         Play(game, "d7", "d5");
         Play(game, "e4", "d5");
@@ -145,7 +147,7 @@ public class FogTests
     [Fact]
     public void Fog_EnPassantIsHiddenWhileThePusherStaysInvisible()
     {
-        var game = FogGame(Fen.StartPosition);
+        var game = FogGame(Fen.StandardPosition);
         Play(game, "e2", "e4");
         Play(game, "a7", "a6");
         Play(game, "e4", "e5");
@@ -169,7 +171,7 @@ public class FogTests
     [Fact]
     public void Fog_LegalMovesOnlyReachThePlayerWhoseTurnItIs()
     {
-        var game = FogGame(Fen.StartPosition);
+        var game = FogGame(Fen.StandardPosition);
 
         Assert.NotEmpty(GameSnapshot.Build(game, "w").LegalMoves);
         Assert.Empty(GameSnapshot.Build(game, "b").LegalMoves);
@@ -211,8 +213,8 @@ public class FogTests
     [Fact]
     public void OpenVariantsStillExposeEverything()
     {
-        var engine = new GameEngine(StandardChess.Instance, Fen.Parse(Fen.StartPosition));
-        var game = new Game("STD001", StandardChess.Instance, engine)
+        var engine = new GameEngine(StandardChess.Instance, Fen.Parse(Fen.StandardPosition));
+        var game = new GameStoreDto("STD001", StandardChess.Instance, engine)
         {
             Status = GameStatus.Active,
             WhiteConnection = "w",

@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.ThreeCheck;
 
 public sealed class ThreeCheckSetup : IGameSetup
 {
@@ -9,6 +9,6 @@ public sealed class ThreeCheckSetup : IGameSetup
     public void Apply(GameState state, Random rng)
     {
         FenSetup.Standard.Apply(state, rng);
-        state.Ext = new ThreeCheckState();
+        state.ExtraState = new ThreeCheckState();
     }
 }

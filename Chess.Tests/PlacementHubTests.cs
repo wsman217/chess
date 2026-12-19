@@ -1,16 +1,16 @@
 namespace Chess.Tests;
 
-using Chess.Engine;
-using Chess.Hubs;
-using Chess.Models;
-using Chess.Services;
+using Engine;
+using Hubs;
+using Models;
+using Services;
 
 public class PlacementHubTests
 {
     private sealed class PlacementFixture
     {
         public GameStore Store { get; } = new();
-        public Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
+        private Dictionary<string, IGameClient> Registry { get; } = new(StringComparer.Ordinal);
 
         public (GameHub hub, RecordingClient client) Join(string connectionId, string gameId)
         {
@@ -26,7 +26,7 @@ public class PlacementHubTests
         }
     }
 
-    private static async Task<(GameHub whiteHub, RecordingClient whiteClient, GameHub blackHub, RecordingClient blackClient, Game game)>
+    private static async Task<(GameHub whiteHub, RecordingClient whiteClient, GameHub blackHub, RecordingClient blackClient, GameStoreDto game)>
         StartSetup(PlacementFixture fx)
     {
         var game = fx.Store.Create("placement")!;
@@ -37,9 +37,9 @@ public class PlacementHubTests
         return (whiteHub, whiteClient, blackHub, blackClient, game);
     }
 
-    private static async Task PlaceStandardArmy(GameHub hub, Game game)
+    private static async Task PlaceStandardArmy(GameHub hub, GameStoreDto game)
     {
-        var standard = Fen.Parse(Fen.StartPosition, game.Variant.Pieces);
+        var standard = Fen.Parse(Fen.StandardPosition, game.Variant.Pieces);
         for (var square = 0; square < Squares.Count; square++)
         {
             var piece = standard.Board[square];

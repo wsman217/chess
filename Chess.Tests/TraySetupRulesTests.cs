@@ -1,7 +1,10 @@
+using Chess.Engine.Pieces;
+using Chess.Variants.PlacementChess;
+
 namespace Chess.Tests;
 
-using Chess.Engine;
-using Chess.Variants;
+using Engine;
+using Variants;
 
 public class TraySetupRulesTests
 {
@@ -14,7 +17,7 @@ public class TraySetupRulesTests
 
     private static void PlaceWhiteArmy(GameState state, TraySetupRules rules)
     {
-        var standard = Fen.Parse(Fen.StartPosition, state.Pieces);
+        var standard = Fen.Parse(Fen.StandardPosition, state.Pieces);
         for (var square = 0; square < 32; square++)
         {
             var piece = standard.Board[square];
@@ -88,6 +91,6 @@ public class TraySetupRulesTests
 
         rules.OnSetupComplete(state);
 
-        Assert.True(((PlacementState)state.Ext!).SetupComplete);
+        Assert.True(((PlacementState)state.ExtraState!).SetupComplete);
     }
 }

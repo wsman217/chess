@@ -1,4 +1,4 @@
-namespace Chess.Variants;
+namespace Chess.Variants.Atomic;
 
 /// <summary>
 /// A piece immune to atomic explosions. Declared beside the variant that

@@ -1,6 +1,6 @@
-namespace Chess.Variants;
+using Chess.Engine;
 
-using Engine;
+namespace Chess.Variants.PlacementChess;
 
 public sealed class PlacementPhase : IGamePhase
 {
@@ -8,8 +8,6 @@ public sealed class PlacementPhase : IGamePhase
 
     public bool TryGenerateMoves(GameState state, List<Move> buffer)
     {
-        if (state.Ext is PlacementState placement && placement.SetupComplete)
-            return false;
-        return true;
+        return state.ExtraState is not PlacementState { SetupComplete: true };
     }
 }

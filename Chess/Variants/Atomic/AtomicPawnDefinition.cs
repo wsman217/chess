@@ -1,12 +1,8 @@
-namespace Chess.Variants;
+using Chess.Engine;
+using Chess.Engine.Pieces;
 
-using Engine;
+namespace Chess.Variants.Atomic;
 
 /// <summary>The atomic pawn: standard movement, immune to the blast.</summary>
-public sealed class AtomicPawnDefinition : PawnDefinition, IExplosionExempt
-{
-    public AtomicPawnDefinition(IReadOnlyList<PieceDefinition> targets)
-        : base(targets)
-    {
-    }
-}
+public sealed class AtomicPawnDefinition(IReadOnlyList<PieceDefinition> targets)
+    : PawnDefinition(targets), IExplosionExempt;

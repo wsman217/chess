@@ -1,5 +1,7 @@
 using Chess.Engine;
+using Chess.Engine.Pieces;
 using Chess.Variants;
+using Chess.Variants.Superqueen;
 
 namespace Chess.Tests;
 
