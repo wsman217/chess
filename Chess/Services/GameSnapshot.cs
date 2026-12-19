@@ -1,14 +1,13 @@
-using Chess.Variants.ThreeCheck;
-
 namespace Chess.Services;
 
 using Engine;
 using Models;
 using Variants;
+using Variants.ThreeCheck;
 
 public static class GameSnapshot
 {
-    public static GameDto Build(GameStoreDto game, string? connectionId)
+    public static GameDto Build(Game game, string? connectionId)
     {
         var engine = game.Engine;
         var state = engine.State;
@@ -25,7 +24,7 @@ public static class GameSnapshot
         var view = game.Variant.BoardView;
 
         var fen = setupPhase
-            ? Fen.GenerateHiddenSetupFen(game, viewerSeat)
+            ? Fen.GenerateHiddenSetupFen(game.Variant, state, viewerSeat)
             : view.RenderFen(state, viewerSeat);
 
         var enPassant = view.EnPassant(state, viewerSeat);
@@ -48,7 +47,7 @@ public static class GameSnapshot
 
         if (state.EnPassantSquare >= 0 && enPassant < 0)
         {
-            legal = [.. legal.Where(move => move.Flags.HasFlag(MoveFlags.EnPassant))];
+            legal = [.. legal.Where(move => !move.Flags.HasFlag(MoveFlags.EnPassant))];
         }
 
         var shownHistory = view.History(game.History, viewerSeat);
@@ -103,7 +102,7 @@ public static class GameSnapshot
             BlackChecks = checks?.BlackChecks ?? 0
         };
     }
-    
+
     private static List<string>? TraySymbols(ISetupRules rules, GameState state, Color seat)
     {
         var tray = rules.Tray(state, seat);
@@ -116,7 +115,7 @@ public static class GameSnapshot
         return symbols;
     }
 
-    private static bool SeatSetupDone(GameStoreDto game, Color seat)
+    private static bool SeatSetupDone(Game game, Color seat)
     {
         return seat.IsWhite() ? game.WhiteSetupDone : game.BlackSetupDone;
     }

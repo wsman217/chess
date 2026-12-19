@@ -29,10 +29,10 @@ public class FogTests
         }
     }
 
-    private static GameStoreDto FogGame(string fen)
+    private static Game FogGame(string fen)
     {
         var engine = new GameEngine(FogChess.Instance, Fen.Parse(fen, FogChess.Instance.Pieces));
-        return new GameStoreDto("FOG001", FogChess.Instance, engine)
+        return new Game("FOG001", FogChess.Instance, engine)
         {
             Status = GameStatus.Active,
             WhiteConnection = "w",
@@ -40,7 +40,7 @@ public class FogTests
         };
     }
 
-    private static void Play(GameStoreDto game, string from, string to)
+    private static void Play(Game game, string from, string to)
     {
         var move = new Move(Squares.FromName(from), Squares.FromName(to));
         var mover = game.Engine.State.SideToMove;
@@ -214,7 +214,7 @@ public class FogTests
     public void OpenVariantsStillExposeEverything()
     {
         var engine = new GameEngine(StandardChess.Instance, Fen.Parse(Fen.StandardPosition));
-        var game = new GameStoreDto("STD001", StandardChess.Instance, engine)
+        var game = new Game("STD001", StandardChess.Instance, engine)
         {
             Status = GameStatus.Active,
             WhiteConnection = "w",

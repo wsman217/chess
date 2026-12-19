@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 
 public sealed class GameHub(GameStore store) : Hub<IGameClient>
 {
-    public int ReconnectGraceMs { get; init; } = 30000;
+    public int ReconnectGraceMs { get; set; } = 30000;
 
     public async Task<GameDto?> JoinGame(string gameId)
     {
@@ -524,14 +524,14 @@ public sealed class GameHub(GameStore store) : Hub<IGameClient>
         }
     }
 
-    private GameStoreDto? RequireGame(out string? error)
+    private Game? RequireGame(out string? error)
     {
         var game = store.ForConnection(Context.ConnectionId);
         error = game == null ? "Not joined to a game." : null;
         return game;
     }
 
-    private async Task SendGameEnded(GameStoreDto game, ResultDto result)
+    private async Task SendGameEnded(Game game, ResultDto result)
     {
         string? whiteConnection;
         string? blackConnection;

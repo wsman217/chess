@@ -61,7 +61,7 @@ public sealed class TraySetupRules(bool requiresFullPlacement) : ISetupRules
         {
             return false;
         }
-        
+
         var piece = state.Board[move.From];
         state.RecordSet(move.From, Piece.Empty);
         state.RecordSet(move.To, piece);
@@ -81,12 +81,12 @@ public sealed class TraySetupRules(bool requiresFullPlacement) : ISetupRules
         {
             return null;
         }
-        
+
         if (requiresFullPlacement && tray.Count > 0)
         {
             return "Place all your pieces before finishing setup.";
         }
-        
+
         return tray.Any(def => def is IRoyal) ? "Place your king before finishing setup." : null;
     }
 
@@ -108,26 +108,26 @@ public sealed class TraySetupRules(bool requiresFullPlacement) : ISetupRules
         if (state.ExtraState is PlacementState placement)
             placement.SetupComplete = true;
     }
-    
+
     private static bool TryPlace(GameState state, Color seat, int square, PieceDefinition def)
     {
         if (!InOwnHalf(seat, square) || !state.Board[square].IsEmpty)
         {
             return false;
         }
-        
+
         var tray = MutableTray(state, seat);
         if (tray == null)
         {
             return false;
         }
-        
+
         var index = tray.IndexOf(def);
         if (index < 0)
         {
             return false;
         }
-        
+
         tray.RemoveAt(index);
         state.RecordSet(square, new Piece(seat, def));
         return true;
@@ -139,19 +139,19 @@ public sealed class TraySetupRules(bool requiresFullPlacement) : ISetupRules
         {
             return false;
         }
-        
+
         var piece = state.Board[square];
         if (piece.IsEmpty || piece.Color != seat)
         {
             return false;
         }
-        
+
         var tray = MutableTray(state, seat);
         if (tray == null)
         {
             return false;
         }
-        
+
         tray.Add(piece.Def!);
         state.RecordSet(square, Piece.Empty);
         return true;

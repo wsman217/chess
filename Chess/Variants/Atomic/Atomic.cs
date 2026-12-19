@@ -11,7 +11,7 @@ public sealed class Atomic : IVariant
     public string Name => "Atomic";
     public string Description => "Captures explode, taking nearby pieces with them.";
     public bool RequiresSetup => false;
-    
+
     public IGameSetup Setup => FenSetup.Standard;
 
     public PieceCatalog Pieces { get; } = new([

@@ -26,7 +26,7 @@ public class PlacementHubTests
         }
     }
 
-    private static async Task<(GameHub whiteHub, RecordingClient whiteClient, GameHub blackHub, RecordingClient blackClient, GameStoreDto game)>
+    private static async Task<(GameHub whiteHub, RecordingClient whiteClient, GameHub blackHub, RecordingClient blackClient, Game game)>
         StartSetup(PlacementFixture fx)
     {
         var game = fx.Store.Create("placement")!;
@@ -37,7 +37,7 @@ public class PlacementHubTests
         return (whiteHub, whiteClient, blackHub, blackClient, game);
     }
 
-    private static async Task PlaceStandardArmy(GameHub hub, GameStoreDto game)
+    private static async Task PlaceStandardArmy(GameHub hub, Game game)
     {
         var standard = Fen.Parse(Fen.StandardPosition, game.Variant.Pieces);
         for (var square = 0; square < Squares.Count; square++)

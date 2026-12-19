@@ -172,7 +172,7 @@ public class VariantTests
         var state = Fen.Parse(Fen.StandardPosition);
         state.ExtraState = new ThreeCheckState { WhiteChecks = 2, BlackChecks = 1 };
         var engine = new GameEngine(ThreeCheck.Instance, state);
-        var game = new GameStoreDto("x", ThreeCheck.Instance, engine) { Status = GameStatus.Active };
+        var game = new Game("x", ThreeCheck.Instance, engine) { Status = GameStatus.Active };
 
         var dto = GameSnapshot.Build(game, null);
         Assert.Equal(2, dto.WhiteChecks);

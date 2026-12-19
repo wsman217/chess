@@ -24,7 +24,7 @@ public static class CastlingRightsExtensions
 
         public CastlingRights AddFlag(CastlingRights flag)
         {
-            return rights & flag;
+            return rights | flag;
         }
 
         public CastlingRights RemoveFlag(CastlingRights flag)

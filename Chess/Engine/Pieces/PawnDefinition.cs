@@ -64,7 +64,7 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfMoveClock
             {
                 case true when target == state.EnPassantSquare:
                 {
-                    var victimSquare = Squares.Make(targetFile, oneAhead);
+                    var victimSquare = Squares.Make(targetFile, rank);
                     var victim = board[victimSquare];
                     if (!victim.IsEmpty && victim.Color != color && victim.Def == this)
                     {
@@ -112,6 +112,9 @@ public class PawnDefinition : PieceDefinition, IPromotable, IResetsHalfMoveClock
             return;
         }
 
-        buffer.AddRange(Targets.Select(target => new Move(from, to, flags | MoveFlags.Promotion, target)));
+        foreach (var target in Targets)
+        {
+            buffer.Add(new Move(from, to, flags | MoveFlags.Promotion, target));
+        }
     }
 }

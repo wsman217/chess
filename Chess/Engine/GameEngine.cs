@@ -14,7 +14,7 @@ public sealed class GameEngine : IPositionWriter
 
     public IVariant Variant { get; }
     public GameState State { get; }
-    
+
     public GameEngine(IVariant variant, GameState state)
     {
         Variant = variant;
@@ -34,7 +34,7 @@ public sealed class GameEngine : IPositionWriter
         variant.Setup.Apply(state, rng ?? Random.Shared);
         return new GameEngine(variant, state);
     }
-    
+
     public void SetPiece(int square, Piece piece)
     {
         State.RecordSet(square, piece);
@@ -54,14 +54,20 @@ public sealed class GameEngine : IPositionWriter
     {
         pseudo.Clear();
         legal.Clear();
-        
+
         if (!Variant.Phase.TryGenerateMoves(State, pseudo))
         {
             Variant.Movement.GenerateMoves(State, pseudo);
         }
-        
+
         Variant.Legality.PreFilter(State, pseudo);
-        legal.AddRange(pseudo.Where(SimulateMoveLegality));
+        foreach (var candidate in pseudo)
+        {
+            if (SimulateMoveLegality(candidate))
+            {
+                legal.Add(candidate);
+            }
+        }
 
         return legal;
     }
@@ -70,13 +76,22 @@ public sealed class GameEngine : IPositionWriter
     {
         return TryMakeMove(move, out _, out _);
     }
-    
+
     public bool TryMakeMove(Move move, out Move applied, out string san)
     {
         var legal = GetLegalMoves();
 
-        applied = legal.FirstOrDefault(move.SameAction, Move.None); 
+        applied = Move.None;
         san = "";
+        foreach (var candidate in legal)
+        {
+            if (candidate.SameAction(move))
+            {
+                applied = candidate;
+                break;
+            }
+        }
+
         if (applied == Move.None)
         {
             return false;
@@ -144,7 +159,7 @@ public sealed class GameEngine : IPositionWriter
 
         return nodes;
     }
-    
+
     private UndoRecord BeginMove(Move move)
     {
         var record = State.ToUndoRecord(move);
@@ -163,7 +178,7 @@ public sealed class GameEngine : IPositionWriter
         State.ExtraState?.OnMoveApplied(State, move, Variant.Legality);
         return record;
     }
-    
+
     private void ApplyBoardMove(Move move)
     {
         if (move.IsPlacement)
@@ -198,7 +213,7 @@ public sealed class GameEngine : IPositionWriter
         var placed = move.Flags.HasFlag(MoveFlags.Promotion) ? new Piece(mover, move.Promotion) : piece;
         SetPiece(move.To, placed);
     }
-    
+
     private void UpdateCastlingRights()
     {
         var rights = State.Castling;
@@ -221,12 +236,12 @@ public sealed class GameEngine : IPositionWriter
             {
                 rights = rights.RemoveFlag(color.IsWhite() ? CastlingRights.White : CastlingRights.Black);
             }
-            
+
             if (!IsCastlingPartner(board[geometry.RookStart(color, true)], color))
             {
                 rights = rights.RemoveFlag(color.IsWhite() ? CastlingRights.WhiteKingSide : CastlingRights.BlackKingSide);
             }
-            
+
             if (!IsCastlingPartner(board[geometry.RookStart(color, false)], color))
             {
                 rights = rights.RemoveFlag(color.IsWhite() ? CastlingRights.WhiteQueenSide : CastlingRights.BlackQueenSide);
@@ -245,7 +260,7 @@ public sealed class GameEngine : IPositionWriter
     {
         return !piece.IsEmpty && piece.Color == color && piece.Def is ICastlingPartner;
     }
-    
+
     private void UpdateTurnCounters(Move move, Piece movingPiece, bool extraRemoved)
     {
         var isCapture = move.Flags.HasFlag(MoveFlags.Capture) || extraRemoved;
@@ -257,7 +272,7 @@ public sealed class GameEngine : IPositionWriter
         {
             State.HalfMoveClock++;
         }
-        
+
         if (!move.IsPlacement && State.SideToMove == Color.Black)
         {
             State.FullMoveNumber++;
@@ -274,9 +289,14 @@ public sealed class GameEngine : IPositionWriter
     private bool SimulateMoveLegality(Move move)
     {
         var record = BeginMove(move);
-        var mover = State.SideToMove.Opposite();
-        var isLegal = Variant.Legality.IsLegalAfterMove(State, mover);
-        State.RollbackChanges(record);
-        return isLegal;
+        try
+        {
+            var mover = State.SideToMove.Opposite();
+            return Variant.Legality.IsLegalAfterMove(State, mover);
+        }
+        finally
+        {
+            State.RollbackChanges(record);
+        }
     }
 }

@@ -77,7 +77,7 @@ public sealed class FakeHubContext(string connectionId) : HubCallerContext
 public sealed class FakeClients<T>(Dictionary<string, T> registry) : IHubCallerClients<T>
     where T : class
 {
-    public T Caller { get; init; } = null!;
+    public T Caller { get; set; } = null!;
 
     public T All => throw new NotSupportedException();
     public T AllExcept(IReadOnlyList<string> excludedConnectionIds) => throw new NotSupportedException();

@@ -1,5 +1,4 @@
 using Chess.Engine;
-using Chess.Variants.Fog;
 
 namespace Chess.Variants.Blind;
 

@@ -5,7 +5,10 @@ namespace Chess.Variants.Superqueen;
 
 public sealed class SuperqueenChess : IVariant
 {
-   public static SuperqueenChess Instance { get; } = new();
+    private static readonly ShortRookDefinition ShortRook = new();
+    private static readonly SuperqueenDefinition Superqueen = new();
+
+    public static SuperqueenChess Instance { get; } = new();
 
     public string Id => "superqueen";
     public string Name => "Superqueen & Short Rook";
@@ -36,7 +39,5 @@ public sealed class SuperqueenChess : IVariant
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
 
     public IGamePhase Phase => InactivePhase.Instance;
-    
-    private static readonly ShortRookDefinition ShortRook = new();
-    private static readonly SuperqueenDefinition Superqueen = new();
+
 }

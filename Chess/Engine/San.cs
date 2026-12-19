@@ -65,7 +65,7 @@ public static class San
         }
         return legalReplies().Count == 0 ? "#" : "+";
     }
-    
+
     private static string Disambiguate(
         GameState before,
         Move move,

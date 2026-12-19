@@ -11,15 +11,15 @@ public sealed class Chess960 : IVariant
     public string Name => "Chess960";
     public string Description => "Random back rank with standard rules.";
     public bool RequiresSetup => false;
-    
+
     public IGameSetup Setup => Chess960Setup.Instance;
-    
+
     public PieceCatalog Pieces => StandardPieces.Catalog;
-    
+
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality { get; } = new KingSafetyLegality();
     public IEndCondition EndCondition { get; } = new StandardEndCondition();
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
-    
+
     public IGamePhase Phase => InactivePhase.Instance;
 }

@@ -1,10 +1,9 @@
 using Chess.Engine;
-using Chess.Services;
 using Chess.Variants;
 
-namespace Chess.Models;
+namespace Chess.Services;
 
-public sealed class GameStoreDto(string id, IVariant variant, GameEngine engine)
+public sealed class Game(string id, IVariant variant, GameEngine engine)
 {
     public string Id { get; } = id;
     public IVariant Variant { get; } = variant;
@@ -25,17 +24,17 @@ public sealed class GameStoreDto(string id, IVariant variant, GameEngine engine)
         {
             return null;
         }
-        
+
         if (WhiteConnection == connectionId)
         {
             return Color.White;
         }
-        
+
         if (BlackConnection == connectionId)
         {
             return Color.Black;
         }
-        
+
         return null;
     }
 }

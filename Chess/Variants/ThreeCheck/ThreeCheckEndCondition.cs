@@ -1,5 +1,4 @@
 using Chess.Engine;
-using Chess.Exceptions;
 
 namespace Chess.Variants.ThreeCheck;
 
@@ -13,18 +12,17 @@ public sealed class ThreeCheckEndCondition : IEndCondition
         IMoveLegality legality,
         Func<IReadOnlyList<Move>> legalMoves)
     {
-        if (state.ExtraState is not ThreeCheckState checks)
+        if (state.ExtraState is ThreeCheckState checks)
         {
-            throw new VariantMalformedException("State is not ThreeCheckState");
-        }
-        
-        if (checks.WhiteChecks >= 3)
-        {
-            return GameResult.Win(Color.White, GameResultReason.ThreeChecks);
-        }
-        if (checks.BlackChecks >= 3)
-        {
-            return GameResult.Win(Color.Black, GameResultReason.ThreeChecks);
+
+            if (checks.WhiteChecks >= 3)
+            {
+                return GameResult.Win(Color.White, GameResultReason.ThreeChecks);
+            }
+            if (checks.BlackChecks >= 3)
+            {
+                return GameResult.Win(Color.Black, GameResultReason.ThreeChecks);
+            }
         }
 
         return _fallback.Evaluate(state, lastMove, legality, legalMoves);

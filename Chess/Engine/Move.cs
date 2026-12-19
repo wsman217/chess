@@ -42,7 +42,7 @@ public readonly struct Move(int from, int to, MoveFlags flags = MoveFlags.None, 
     {
         return !(left == right);
     }
-    
+
     public bool Equals(Move other)
     {
         return From == other.From &&

@@ -22,7 +22,7 @@ public sealed class PieceCatalog
         {
             if (!seen.Add(char.ToLowerInvariant(piece.FenSymbol)))
             {
-                throw new DuplicateFenSymbol($"Duplicate FEN symbol '{piece.FenSymbol}' in piece catalog.");
+                throw new DuplicateFenSymbolException($"Duplicate FEN symbol '{piece.FenSymbol}' in piece catalog.");
             }
         }
     }
@@ -36,7 +36,7 @@ public sealed class PieceCatalog
         var lower = char.ToLowerInvariant(symbol);
         return All.FirstOrDefault(piece => char.ToLowerInvariant(piece.FenSymbol) == lower);
     }
-    
+
     public PieceDefinition? ParsePiece(string? symbol)
     {
         if (string.IsNullOrWhiteSpace(symbol))

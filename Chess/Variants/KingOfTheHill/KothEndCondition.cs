@@ -6,7 +6,7 @@ public sealed class KothEndCondition : IEndCondition
 {
     private static readonly int[] HillSquares = [27, 28, 35, 36];
     private readonly StandardEndCondition _fallback = new();
-    
+
     public GameResult? Evaluate(
         GameState state,
         Move lastMove,

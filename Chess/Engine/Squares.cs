@@ -8,19 +8,19 @@ public static class Squares
 
     public static int File(int square)
     {
-        return square % Files;
+        return square & (Files - 1);
     }
 
     public static int Rank(int square)
     {
-        return square / Files;
+        return square >> 3;
     }
-    
+
     public static int TranslateRank(int square, int ranksToMove)
     {
         return square + ranksToMove * Files;
     }
-    
+
     public static int Make(int file, int rank)
     {
         return rank * Files + file;
@@ -42,7 +42,7 @@ public static class Squares
         var rank = name[1] - '1';
         return Make(file, rank);
     }
-    
+
     public static string FileLetter(int square)
     {
         return ((char)('a' + File(square))).ToString();

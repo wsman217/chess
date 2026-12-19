@@ -1,6 +1,6 @@
 namespace Chess.Exceptions;
 
-public class FenFormatException : Exception
+public class FenFormatException : FormatException
 {
     public FenFormatException(string message) : base(message)
     {

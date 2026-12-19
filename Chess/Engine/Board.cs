@@ -3,7 +3,7 @@ namespace Chess.Engine;
 public sealed class Board
 {
     private readonly Piece[] _squares = new Piece[Squares.Count];
-    
+
     private readonly int[] _kingSquares = [-1, -1];
 
     public Piece this[int square] => _squares[square];
@@ -22,7 +22,7 @@ public sealed class Board
     {
         _squares[square] = piece;
     }
-    
+
     public int KingSquare(Color color)
     {
         var cached = _kingSquares[(int)color];

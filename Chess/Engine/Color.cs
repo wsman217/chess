@@ -42,14 +42,14 @@ public static class ColorExtensions
             return char.IsUpper(inputSymbol) ? Color.White : Color.Black;
         }
     }
-    
+
     extension(Color color)
     {
         public Color Opposite()
         {
             return color.IsWhite() ? Color.Black : Color.White;
         }
-        
+
         public bool IsWhite()
         {
             return color == Color.White;
@@ -60,7 +60,7 @@ public static class ColorExtensions
             return color.IsWhite() ? "white" : "black";
         }
     }
-    
+
     extension(Color? color)
     {
         public bool IsWhite()

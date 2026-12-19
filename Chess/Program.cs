@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.HttpOverrides;
+
 namespace Chess;
 
 using Hubs;
@@ -23,7 +25,17 @@ public class Program
         builder.Services.AddSingleton<GameStore>();
 
         var app = builder.Build();
+        
+        var forwardedOptions = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+        };
 
+        forwardedOptions.KnownIPNetworks.Clear();
+        forwardedOptions.KnownProxies.Clear();
+        
+        app.UseForwardedHeaders(forwardedOptions);
+        
         if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
         app.UseCors();

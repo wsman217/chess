@@ -8,6 +8,15 @@ public static class AttackDetector
             return false;
 
         var board = state.Board;
-        return state.Pieces.All.Any(def => def.AttacksSquare(board, square, byColor));
+        var pieces = state.Pieces.All;
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            if (pieces[i].AttacksSquare(board, square, byColor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

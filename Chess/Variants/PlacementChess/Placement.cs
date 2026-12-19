@@ -11,16 +11,16 @@ public sealed class Placement : IVariant
     public string Name => "Placement Chess";
     public string Description => "Secretly arrange your army, then play begins.";
     public bool RequiresSetup => true;
-    
+
     public ISetupRules SetupRules { get; } = new TraySetupRules(requiresFullPlacement: true);
     public IGameSetup Setup => PlacementSetup.Instance;
-    
+
     public PieceCatalog Pieces => StandardPieces.Catalog;
-    
+
     public IPieceMovement Movement { get; } = new StandardMovement();
     public IMoveLegality Legality { get; } = new KingSafetyLegality();
     public IEndCondition EndCondition { get; } = new StandardEndCondition();
     public ICaptureEffect CaptureEffect => NullCaptureEffect.Instance;
-    
+
     public IGamePhase Phase => PlacementPhase.Instance;
 }

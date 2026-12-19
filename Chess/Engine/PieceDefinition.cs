@@ -180,7 +180,7 @@ public abstract class PieceDefinition
 
         return false;
     }
-    
+
     public string PromotionName()
     {
         return FenSymbol.ToString();

@@ -56,7 +56,7 @@ public sealed class StandardMovement(
                 state.CastlingGeometry.KingDestination(side, false),
                 MoveFlags.Castle));
     }
-    
+
     private bool CanCastle(GameState state, bool kingSide)
     {
         var board = state.Board;
@@ -65,8 +65,8 @@ public sealed class StandardMovement(
         var enemy = side.Opposite();
         var kingStart = geometry.KingStart(side);
         var rookStart = geometry.RookStart(side, kingSide);
-        var kingDestination = state.CastlingGeometry.KingDestination(side, kingSide);
-        var rookDestination = state.CastlingGeometry.RookDestination(side, kingSide);
+        var kingDestination = geometry.KingDestination(side, kingSide);
+        var rookDestination = geometry.RookDestination(side, kingSide);
 
         if (board[kingStart].Def is not IRoyal || board[kingStart].Color != side)
         {
@@ -88,7 +88,7 @@ public sealed class StandardMovement(
 
         return IsSpanSafe(state, kingStart, kingDestination, enemy);
     }
-    
+
     private static bool IsSpanClear(Board board, int from, int to, int kingStart, int rookStart)
     {
         var step = to >= from ? 1 : -1;
@@ -104,7 +104,7 @@ public sealed class StandardMovement(
             }
         }
     }
-    
+
     private bool IsSpanSafe(GameState state, int from, int to, Color enemy)
     {
         var step = to >= from ? 1 : -1;

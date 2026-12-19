@@ -1,6 +1,6 @@
 namespace Chess.Exceptions;
 
-public class ColorFormatException : Exception
+public class ColorFormatException : FormatException
 {
     public ColorFormatException(string message) : base(message)
     {

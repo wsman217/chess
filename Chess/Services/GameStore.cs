@@ -17,17 +17,17 @@ public sealed class GameStore
 {
     private const string IdAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    private readonly Dictionary<string, GameStoreDto> _games = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Game> _games = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _connections = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
 
-    public GameStoreDto? Create(string variantId)
+    public Game? Create(string variantId)
     {
         var variant = VariantRegistry.Find(variantId);
         return variant == null ? null : Create(variant);
     }
 
-    public GameStoreDto Create(IVariant variant)
+    public Game Create(IVariant variant)
     {
         lock (_gate)
         {
@@ -37,13 +37,13 @@ public sealed class GameStore
                 id = NewId();
             } while (_games.ContainsKey(id));
 
-            var game = new GameStoreDto(id, variant, GameEngine.Create(variant));
+            var game = new Game(id, variant, GameEngine.Create(variant));
             _games[id] = game;
             return game;
         }
     }
 
-    public GameStoreDto? Find(string id)
+    public Game? Find(string id)
     {
         lock (_gate)
         {
@@ -59,7 +59,7 @@ public sealed class GameStore
         }
     }
 
-    public GameStoreDto? ForConnection(string connectionId)
+    public Game? ForConnection(string connectionId)
     {
         lock (_gate)
         {
@@ -67,16 +67,22 @@ public sealed class GameStore
         }
     }
 
-    public List<GameStoreDto> GamesWithSeat(string connectionId)
+    public List<Game> GamesWithSeat(string connectionId)
     {
         lock (_gate)
         {
-            var result = new List<GameStoreDto>();
+            var result = new List<Game>();
             foreach (var game in _games.Values)
             {
-                if (game.SeatOf(connectionId) != null)
+                // Seat fields are written under the game's own lock, so read them
+                // under it too; taking game.Sync inside _gate is safe because no
+                // path holds game.Sync while entering the store.
+                lock (game.Sync)
                 {
-                    result.Add(game);
+                    if (game.SeatOf(connectionId) != null)
+                    {
+                        result.Add(game);
+                    }
                 }
             }
 

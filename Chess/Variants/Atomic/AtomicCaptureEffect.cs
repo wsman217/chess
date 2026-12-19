@@ -31,12 +31,12 @@ public sealed class AtomicCaptureEffect : ICaptureEffect
             {
                 continue;
             }
-            
+
             if (Math.Abs(Squares.File(square) - file) > 1)
             {
                 continue;
             }
-            
+
             var piece = board[square];
             if (piece.IsEmpty || piece.Def is IExplosionExempt)
             {

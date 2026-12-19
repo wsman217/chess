@@ -1,10 +1,10 @@
 using Chess.Exceptions;
-using Chess.Models;
-using Chess.Services;
 
 namespace Chess.Engine;
 
+using System.Globalization;
 using System.Text;
+using Variants;
 
 public static class Fen
 {
@@ -21,7 +21,7 @@ public static class Fen
         ReadInto(state, fen);
         return state;
     }
-    
+
     /// <summary>
     /// Parses every field of a FEN into an existing state. The placement field 
     /// resolves through the state's own catalog, so a starting-position literal
@@ -42,16 +42,16 @@ public static class Fen
         }
 
         ParsePlacement(parts[0], state);
-        
+
         state.SideToMove = Color.Parse(parts[1]);
 
         ParseCastling(parts[2], state);
 
         state.EnPassantSquare = parts[3] == "-" ? -1 : Squares.FromName(parts[3]);
 
-        state.HalfMoveClock = int.Parse(parts[4]);
+        state.HalfMoveClock = int.Parse(parts[4], CultureInfo.InvariantCulture);
 
-        state.FullMoveNumber = int.Parse(parts[5]);
+        state.FullMoveNumber = int.Parse(parts[5], CultureInfo.InvariantCulture);
     }
 
     public static char SymbolOf(Piece piece)
@@ -138,18 +138,17 @@ public static class Fen
     // while the opponent's half is faked with the variant's untouched setup position so
     // nothing about the hidden placement leaks; spectators see the faked position for both
     // halves. Once setup finishes the real position is served to everyone.
-    public static string GenerateHiddenSetupFen(GameStoreDto game, Color? viewer)
+    public static string GenerateHiddenSetupFen(IVariant variant, GameState actual, Color? viewer)
     {
-        var actual = game.Engine.State;
-        var standard = new GameState(game.Variant.Pieces);
-        game.Variant.Setup.Apply(standard, Random.Shared);
+        var standard = new GameState(variant.Pieces);
+        variant.Setup.Apply(standard, Random.Shared);
         if (viewer is not { } color)
         {
             return Generate(standard);
         }
         for (var square = 0; square < Squares.Count; square++)
         {
-            if (game.Variant.SetupRules.RevealsSquare(color, square))
+            if (variant.SetupRules.RevealsSquare(color, square))
             {
                 standard.Board.SetPiece(square, actual.Board[square]);
             }
@@ -157,7 +156,7 @@ public static class Fen
 
         return Generate(standard);
     }
-    
+
     private static void ParsePlacement(string field, GameState state)
     {
         var rows = field.Split('/');
@@ -171,7 +170,7 @@ public static class Fen
             var file = 0;
             foreach (var symbol in row)
             {
-                
+
                 if (TryParseChar(symbol, out var digit))
                 {
                     file += digit;
@@ -189,7 +188,7 @@ public static class Fen
                 {
                     throw new FenFormatException($"Invalid FEN row '{row}': too many squares");
                 }
-                
+
                 var color = Color.ParseFenColor(symbol);
                 state.Board.SetPiece(Squares.Make(file, rank), new Piece(color, def));
                 file++;
@@ -197,7 +196,7 @@ public static class Fen
 
             // TODO For variable board sizes this will need to pull the board size from somewhere rather than being static.
             if (file != 8)
-                throw new FormatException($"Invalid FEN row '{row}': expected 8 files, got {file}");
+                throw new FenBoardFormatException($"Invalid FEN row '{row}': expected 8 files, got {file}");
             rank--;
         }
     }
@@ -307,7 +306,7 @@ public static class Fen
 
     private static bool TryParseChar(char input, out int output)
     {
-        if (char.IsDigit(input))
+        if (char.IsAsciiDigit(input))
         {
             output = input - '0';
             return true;

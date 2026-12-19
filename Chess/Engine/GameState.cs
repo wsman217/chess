@@ -28,7 +28,7 @@ public sealed class GameState(PieceCatalog? pieces = null)
     {
         if (_changeCount == _changes.Length)
         {
-            Array.Resize(ref _changes, _changes.Length + 1024);
+            Array.Resize(ref _changes, _changes.Length * 2);
         }
         _changes[_changeCount++] = new SquareChange(square, Board[square]);
         Board.SetPiece(square, piece);
@@ -38,7 +38,7 @@ public sealed class GameState(PieceCatalog? pieces = null)
     {
         return _changeCount;
     }
-    
+
     internal void RollbackChanges(UndoRecord record)
     {
         for (var i = _changeCount - 1; i >= record.ChangeOffset; i--)
@@ -49,7 +49,7 @@ public sealed class GameState(PieceCatalog? pieces = null)
 
         _changeCount = record.ChangeOffset;
         Board.SetKingSquares(record.PreviousWhiteKing, record.PreviousBlackKing);
-        
+
         Castling = record.PreviousCastling;
         EnPassantSquare = record.PreviousEnPassant;
         HalfMoveClock = record.PreviousHalfMoveClock;

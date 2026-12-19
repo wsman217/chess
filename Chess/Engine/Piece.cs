@@ -18,12 +18,12 @@ public readonly struct Piece(Color color, PieceDefinition? def) : IEquatable<Pie
     {
         return !(left == right);
     }
-    
+
     public bool Equals(Piece other)
     {
         return Color == other.Color && Def == other.Def;
     }
-    
+
     public override bool Equals(object? obj)
     {
         return obj is Piece other && Equals(other);

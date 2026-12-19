@@ -15,7 +15,7 @@ public struct UndoRecord
     public int ChangeOffset { get; init; }
 }
 
-public static class GameStateMapper
+public static class UndoRecordExtensions
 {
     public static UndoRecord ToUndoRecord(this GameState state, Move move)
     {
