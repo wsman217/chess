@@ -1,0 +1,10 @@
+services:
+  chess:
+    build: .
+    container_name: chess
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
